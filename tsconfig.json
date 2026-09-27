@@ -3,9 +3,21 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
+<<<<<<< Updated upstream
       "@/*": ["./src/*"],
       "@theme": ["./theme"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+=======
+      "@/*": [
+        "./src/*"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx"
+  ]
+>>>>>>> Stashed changes
 }

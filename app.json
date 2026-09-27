@@ -1,5 +1,6 @@
 {
   "expo": {
+<<<<<<< Updated upstream
     "name": "UpLift",
     "slug": "uplift",
     "version": "0.1.0",
@@ -28,3 +29,34 @@
     }
   }
 }
+=======
+    "name": "UpliftXP",
+    "slug": "upliftxp",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "scheme": "upliftxp",
+    "plugins": [
+      "expo-router"
+    ]
+  }
+}
+>>>>>>> Stashed changes
