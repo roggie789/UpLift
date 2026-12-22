@@ -247,7 +247,10 @@ export function pplType(exs,doneOnly){const c={push:0,pull:0,legs:0,core:0,cardi
 /* a day's colour: majority across every workout logged that day (13 Oct) */
 export const dayColor=ws=>{const t=pplType(ws.flatMap(w=>w.exercises||[]).filter(x=>!["core","cardio"].includes(PPL_OF[EX_GROUP[x.name]])),true);return t?PPL[t].c:gymColor()};
 export const sessColor=w=>{const t=pplType(w&&w.exercises,true);return t?PPL[t].c:gymColor()};
-export const tplColor=t=>{if(t){const ty=pplType(t.exercises);if(ty)return PPL[ty].c}if(!t)return gymColor();if(t.color)return t.color;let h=0;for(const c of String(t.id||t.name))h=(h*31+c.charCodeAt(0))>>>0;const gc=gymColor(),alt=COLORS.filter(c=>c!==gc);return alt[h%alt.length]};
+export const tplColor=t=>{if(!t)return gymColor();if(t.color)return t.color;const ty=pplType(t.exercises);if(ty)return PPL[ty].c;let h=0;for(const c of String(t.id||t.name))h=(h*31+c.charCodeAt(0))>>>0;const gc=gymColor(),alt=COLORS.filter(c=>c!==gc);return alt[h%alt.length]};
+export function tplForWorkout(w){const T=G().templates||{};if(w&&w.tplId&&T[w.tplId])return T[w.tplId];const name=String((w&&w.name)||"").trim().toLowerCase();if(!name||name==="freestyle")return null;return Object.values(T).find((t:any)=>String(t.name||"").trim().toLowerCase()===name)||null}
+export function trainColor(ws){const counts:any={};(ws||[]).forEach((w:any)=>{const tpl=tplForWorkout(w);const c=tpl?tplColor(tpl):(w&&w.color)||null;if(c)counts[c]=(counts[c]||0)+1});const best=Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];return best||dayColor(ws)}
+export function recentTrainTemplates(n=5){const last:any={};wList().forEach((w:any)=>{const tpl=tplForWorkout(w);if(!tpl)return;const at=w.end||"";if(!last[tpl.id]||at>last[tpl.id])last[tpl.id]=at});return Object.values(G().templates||{}).filter((t:any)=>last[t.id]).sort((a:any,b:any)=>String(last[b.id]).localeCompare(String(last[a.id]))).slice(0,n)}
 export function planFor(k){const P=G().plan||{};const dates=P.dates||{};if(k in dates)return dates[k];const e=(P.weekly||{})[parse(k).getDay()];if(!e)return null;if(typeof e==="string")return e;return k>=(e.from||"")?e.id:null}
 
 export const k0 = (v) => v || 0;
@@ -334,8 +337,15 @@ export function gymRingMonthSVG(rows,plain){const R=[96,110,124],SW=12,cx=132;
 
 export function exAgg(){const m={};wList().forEach(w=>(w.exercises||[]).forEach(x=>{const o=m[x.name]||(m[x.name]={name:x.name,sessions:0,sets:0,reps:0,vol:0,bestE:0,last:""});o.sessions++;if(w.end>o.last)o.last=w.end;x.sets.forEach(s=>{if(!s.done)return;o.sets++;o.reps+=+s.reps||0;const k=ld(x.name,s,w.end);o.vol+=k*(+s.reps||0);if(s.reps<=12&&k>0)o.bestE=Math.max(o.bestE,e1(k,s.reps))})}));return Object.values(m)}
 
-export const isAutoBlank=st=>st&&st.auto&&!st.done&&st.kg===""&&st.reps==="";
-export function ensureTrailing(x){const L=x.sets;while(L.length>=2&&isAutoBlank(L[L.length-1])&&isAutoBlank(L[L.length-2]))L.pop();if(!isAutoBlank(L[L.length-1]))L.push({kg:"",reps:"",done:false,auto:true})}
+const blankSet=st=>!!st&&!st.done&&(st.kg===""||st.kg==null)&&(st.reps===""||st.reps==null)&&!st.min&&!st.km&&!st.sec;
+export const isAutoBlank=st=>!!st&&!!st.auto&&blankSet(st);
+export function ensureTrailing(x){
+  if(!x.sets)x.sets=[];
+  x.sets=x.sets.filter(st=>!(st&&st.auto&&blankSet(st)));
+  const minKeep=Array.isArray(x.tpl)&&x.tpl.length?x.tpl.length:0;
+  if(minKeep)while(x.sets.length>minKeep){const last=x.sets[x.sets.length-1];if(last&&!last.user&&blankSet(last))x.sets.pop();else break}
+  if(!x.sets.length)x.sets.push({kg:"",reps:"",done:false});
+}
 /** HTML-era musSheet � RN UI is MusSheetBody in screens/gym/MuscleMap.tsx */
 export function musSheet(_k) { return null; }
 /** HTML-era strengthCard � RN UI is StrengthCard in screens/gym/StrengthUI.tsx */

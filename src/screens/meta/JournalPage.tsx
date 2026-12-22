@@ -11,6 +11,7 @@ import { Btn } from "../../ui/Btn";
 import { IconBtn, Hint, PrimaryBtn } from "../../ui/kit";
 import { useT } from "../../theme/theme";
 import { mix } from "../../theme/color";
+import { revealFocusedInput } from "../../ui/keyboard";
 import { display } from "../../theme/fonts";
 import { jrBook, jrMood, jrStamp, jrParts, jrFieldEdit, jrGotoDate, jrDate, esc } from "../../logic/meta";
 
@@ -76,6 +77,7 @@ export function JournalPage() {
             placeholderTextColor={t.faint}
             style={{ flex: 1, color: t.ink, fontSize: 16, fontWeight: "700" }}
             autoCorrect={false}
+            onFocus={() => revealFocusedInput()}
           />
         </View>
         <View style={{ gap: 10, paddingBottom: 30 }}>
@@ -160,6 +162,7 @@ export function JournalPage() {
             placeholder="Title"
             placeholderTextColor={t.faint}
             maxLength={60}
+            onFocus={() => revealFocusedInput()}
             style={{
               width: "100%",
               height: 42,
@@ -193,6 +196,7 @@ export function JournalPage() {
                     placeholderTextColor={t.faint}
                     multiline
                     textAlignVertical="top"
+                    onFocus={() => revealFocusedInput()}
                     style={{
                       width: "100%",
                       minHeight: k === parts.length - 1 ? 280 : 28,

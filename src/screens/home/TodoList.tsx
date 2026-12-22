@@ -11,6 +11,7 @@ import { body } from "../../theme/fonts";
 import { Btn } from "../../ui/Btn";
 import { Icon } from "../../ui/Icon";
 import { Txt } from "../../ui/Txt";
+import { revealFocusedInput } from "../../ui/keyboard";
 
 /** Checkbox size from prototype `.td-check` (22×22, radius 6). */
 const CHECK = 22;
@@ -147,6 +148,7 @@ export function TodoList({ compact }: { compact?: boolean }) {
           onChangeText={setDraft}
           placeholder="Add a task"
           placeholderTextColor={t.faint}
+          onFocus={() => revealFocusedInput()}
           maxLength={80}
           returnKeyType="done"
           onSubmitEditing={() => {
@@ -295,6 +297,7 @@ function TodoRow({
             onChangeText={(v) => {
               S.tdEditText = v;
             }}
+            onFocus={() => revealFocusedInput()}
             onBlur={() => saveTdEdit()}
             onSubmitEditing={() => saveTdEdit()}
             style={[{ flex: 1, fontSize: 13.5, color: t.ink, paddingVertical: 4, lineHeight: 20 }, body(600)]}

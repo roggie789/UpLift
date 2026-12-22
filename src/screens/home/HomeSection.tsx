@@ -17,6 +17,7 @@ import { PlayerCard } from "./PlayerCard";
 import { DayRingsCard } from "./DayRings";
 import { TodoList } from "./TodoList";
 import { JournalCard } from "../meta/JournalCard";
+import { TourSpot } from "../../ui/tourSpot";
 
 export function HomeSection() {
   useApp();
@@ -55,7 +56,9 @@ export function HomeSection() {
           {editing ? (
             <IconBtn icon="check" a="hm-done" label="Save home screen" pressed />
           ) : (
-            <IconBtn icon="settings" a="h-settings" label="Settings" />
+            <TourSpot sel=".hm-edit" radius={12}>
+              <IconBtn icon="settings" a="h-settings" label="Settings" />
+            </TourSpot>
           )}
         </View>
         <Txt w={700} size={11} caps ls={2.4} color={t.muted}>
@@ -124,11 +127,21 @@ export function HomeSection() {
               );
             }
             const go = k === "skills" ? "craft" : k;
-            return (
-              <View key={k} style={[{ width: w as any }, ring]}>
+            const tile = (
+              <View style={[{ width: "100%" }, ring]}>
                 <Btn a="section" v={go} accessibilityLabel={meta[0]} style={face}>
                   {inner}
                 </Btn>
+              </View>
+            );
+            const sel = k === "habits" ? ".tri-btn.t1" : k === "gym" ? ".tri-btn.t3" : "";
+            return sel ? (
+              <TourSpot key={k} sel={sel} style={{ width: w as any }}>
+                {tile}
+              </TourSpot>
+            ) : (
+              <View key={k} style={{ width: w as any }}>
+                {tile}
               </View>
             );
           })}

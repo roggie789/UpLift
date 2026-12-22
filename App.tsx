@@ -8,6 +8,7 @@ import { FONT_ASSETS } from "./src/theme/fonts";
 import { boot } from "./src/core/storage";
 import { setup } from "./src/app/setup";
 import { Shell } from "./src/app/Shell";
+import { KbProvider } from "./src/ui/keyboard";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 setup();
@@ -26,7 +27,9 @@ export default function App() {
   }, [ready]);
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>{ready ? <Shell /> : <View style={{ flex: 1, backgroundColor: "#ECEBE7" }} />}</SafeAreaProvider>
+      <SafeAreaProvider>
+        <KbProvider>{ready ? <Shell /> : <View style={{ flex: 1, backgroundColor: "#ECEBE7" }} />}</KbProvider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

@@ -13,6 +13,7 @@ import { Icon } from "../../ui/Icon";
 import { Txt } from "../../ui/Txt";
 import { IconBtn, Input } from "../../ui/kit";
 import { display } from "../../theme/fonts";
+import { revealFocusedInput } from "../../ui/keyboard";
 
 let active: any = () => [];
 let wList: any = () => [];
@@ -138,6 +139,7 @@ function DayNotesCard({ k }: { k: string }) {
           placeholder="Add a note for this day…"
           placeholderTextColor={t.faint}
           accessibilityLabel="Note for this day"
+          onFocus={() => revealFocusedInput()}
           style={{
             minHeight: 52, borderRadius: 12, borderWidth: 1.5, borderColor: t.line,
             backgroundColor: t.surface2, color: t.ink, fontSize: 15, lineHeight: 21,

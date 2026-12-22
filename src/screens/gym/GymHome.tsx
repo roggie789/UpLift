@@ -14,6 +14,7 @@ import { wList } from "../../logic/gym";
 import { TodayPlanCard } from "./GymCal";
 import { LiftBlock, FormStrip, BeatCard } from "./LiftRings";
 import { GymTrainGrid, BattleLog } from "./_deps";
+import { TourSpot } from "../../ui/tourSpot";
 
 function tList() {
   try {
@@ -38,6 +39,7 @@ export function GymHomePage() {
       <BeatCard />
 
       <View style={{ flexDirection: "row", gap: 10 }}>
+        <TourSpot sel={`.gtile[data-v=templates]`} style={{ flex: 1, minWidth: 0 }}>
         <Btn
           a="g-screen"
           v="templates"
@@ -61,6 +63,8 @@ export function GymHomePage() {
             {templates.length} saved
           </Txt>
         </Btn>
+        </TourSpot>
+        <TourSpot sel=".gtile.clan" style={{ flex: 1, minWidth: 0 }}>
         <Btn
           a="g-screen"
           v="clan"
@@ -83,6 +87,8 @@ export function GymHomePage() {
             Boss fight live
           </Txt>
         </Btn>
+        </TourSpot>
+        <TourSpot sel={`.gtile[data-v=stats]`} style={{ flex: 1, minWidth: 0 }}>
         <Btn
           a="g-screen"
           v="stats"
@@ -106,10 +112,14 @@ export function GymHomePage() {
             PRs & badges
           </Txt>
         </Btn>
+        </TourSpot>
       </View>
 
-      <GymTrainGrid />
+      <TourSpot sel=".gtrain" radius={16}>
+        <GymTrainGrid />
+      </TourSpot>
 
+      <TourSpot sel=".gh-head" radius={8}>
       <SecHead
         title="Workout history"
         right={
@@ -120,6 +130,7 @@ export function GymHomePage() {
           ) : undefined
         }
       />
+      </TourSpot>
       {ws.length ? (
         <NoSwipe>
           <BattleLog workouts={ws} />

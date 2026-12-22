@@ -21,9 +21,11 @@ type Props = TextProps & {
 /** Text in the app's fonts and ink colour. `<Txt d w={900} size={34}>` = the prototype's h1 style. */
 export function Txt({ w = 400, d = false, size = 15, color, caps, ls, center, lh, style, ...rest }: Props) {
   const t = useT();
+  /* Android Fabric crashes if letterSpacing is measured with fontSize 0. */
+  const fontSize = size > 0 ? size : 15;
   const s: TextStyle = {
     ...(t.mono ? { fontFamily: MONO, fontWeight: w >= 600 ? "700" : "400" } : d ? display(w) : body(w)),
-    fontSize: size,
+    fontSize,
     color: color || t.ink,
     ...(caps ? { textTransform: "uppercase" } : null),
     ...(ls != null ? { letterSpacing: ls } : null),

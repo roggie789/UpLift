@@ -65,7 +65,7 @@ import {
   FC,
 } from "../logic/home";
 import { fmtKg } from "../logic/gym";
-import { myClan, FRIENDS, CLAN_COLS, CLAN_STATS, JR_MOODS } from "../logic/meta";
+import { myClan, friendsList, CLAN_COLS, CLAN_STATS, JR_MOODS } from "../logic/meta";
 import { gymPeriod, RING_OPTS } from "../logic/gymStats";
 import { active } from "../logic/habits";
 
@@ -553,6 +553,14 @@ function Body() {
             <Seg sm options={[["on", "On"], ["off", "Off"]]} value={buzzOn() ? "on" : "off"} a="set-buzz" />
           </Row>
         </View>
+        {S.mode === "db" ? (
+          <View style={{ gap: 8 }}>
+            <Txt d w={800} size={14} caps ls={0.6} color={theme.muted}>Account</Txt>
+            <Menu>
+              <MRow a="h-logout" icon="log-out" title="Log out" sub="Sign out of this account on this phone" />
+            </Menu>
+          </View>
+        ) : null}
         <SheetActions right={<PrimaryBtn a="close" label="Done" />} />
       </>
     );
@@ -746,7 +754,7 @@ function Body() {
   if (k.type === "clanset") {
     const C = myClan() || {},
       inClan = new Set([...(C.members || []), ...(C.invited || [])]),
-      can = FRIENDS.filter((f: any) => !C.demo && !inClan.has(f.id));
+      can = friendsList().filter((f: any) => !inClan.has(f.id));
     return (
       <>
         <SheetHead title="Clan settings" />
@@ -823,8 +831,8 @@ function Body() {
   /* ---- clancol ---- */
   if (k.type === "clancol") {
     const taken: any = {};
-    FRIENDS.forEach((f: any) => {
-      taken[f.color.toUpperCase()] = f.name;
+    friendsList().forEach((f: any) => {
+      if (f.color) taken[String(f.color).toUpperCase()] = f.name;
     });
     return (
       <>
@@ -1438,7 +1446,7 @@ export function SkillSheet() {
   const k = S.skillSheet;
   if (!k) return null;
   return (
-    <Sheet c={k.color} scroll={k.type !== "day"}>
+    <Sheet c={k.color}>
       <Body />
     </Sheet>
   );

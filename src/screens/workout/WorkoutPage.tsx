@@ -5,13 +5,14 @@ import { Page } from "../../app/Page";
 import { S, G, useApp } from "../../core/state";
 import { DAYS, MONTHS } from "../../core/dates";
 import { KU, inU } from "../../core/settings";
-import { body } from "../../theme/fonts";
+import { body, tabular } from "../../theme/fonts";
 import { mix } from "../../theme/color";
 import { useT } from "../../theme/theme";
 import { Icon } from "../../ui/Icon";
 import { Txt } from "../../ui/Txt";
 import { Btn } from "../../ui/Btn";
 import { Card, GhostBtn, PrimaryBtn, Input } from "../../ui/kit";
+import { revealFocusedInput } from "../../ui/keyboard";
 import {
   applySetField, ensureTrailing,
   CARDIO_RATE, exKind, setHasVal, fmtSetSt, fmtSet, fmtKg, fmtDur,
@@ -26,7 +27,6 @@ function SetRow({ x, xi, st, si, prev, tp, pr, ghost, kd }: any) {
   const t = useT();
   const done = !!st.done;
   const p = prev[si] || (tp && (tp.kg !== "" || tp.reps !== "") ? { kg: +tp.kg || 0, reps: tp.reps || "" } : null);
-  const ready = !done && setHasVal(st);
   const cell = (g: string, val: any, ph: string, label: string, width: number) => (
     <TextInput
       editable={!done}
@@ -36,7 +36,9 @@ function SetRow({ x, xi, st, si, prev, tp, pr, ghost, kd }: any) {
       placeholderTextColor={t.faint}
       accessibilityLabel={label}
       allowFontScaling={false}
+      onFocus={() => revealFocusedInput()}
       onChangeText={(v) => applySetField(g, xi, si, v)}
+      underlineColorAndroid="transparent"
       style={{
         width,
         height: 38,
@@ -44,11 +46,15 @@ function SetRow({ x, xi, st, si, prev, tp, pr, ghost, kd }: any) {
         borderWidth: 1,
         borderColor: done ? "transparent" : t.line,
         backgroundColor: done ? "transparent" : t.surface2,
-        paddingHorizontal: 4,
+        padding: 0,
+        margin: 0,
         color: t.ink,
         fontSize: 14,
         textAlign: "center",
-        ...body(500),
+        textAlignVertical: "center",
+        includeFontPadding: false,
+        ...body(650),
+        ...tabular,
         opacity: ghost ? 0.55 : 1,
       }}
     />
@@ -98,12 +104,12 @@ function SetRow({ x, xi, st, si, prev, tp, pr, ghost, kd }: any) {
           borderRadius: 10,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: done ? "#2F9E6B" : ready ? mix(t.accent, 20, t.surface) : t.surface2,
+          backgroundColor: done ? "#2F9E6B" : t.surface2,
           borderWidth: 1,
-          borderColor: done ? "#2F9E6B" : ready ? t.accent : t.line,
+          borderColor: done ? "#2F9E6B" : t.line,
         }}
       >
-        <Icon name="check" size={18} color={done ? "#fff" : ready ? t.accent : t.faint} />
+        <Icon name="check" size={18} color={done ? "#fff" : t.faint} />
       </Btn>
       {!ghost ? (
         <Btn a="g-copy-set" d={{ x: xi, s: si }} accessibilityLabel={`Copy set ${si + 1} into the next set`} style={{ width: COL.act, height: COL.act, alignItems: "center", justifyContent: "center" }}>
@@ -258,8 +264,14 @@ function ExCard({ x, xi, xp }: { x: any; xi: number; xp: number }) {
         ))}
       </View>
       {x.sets.map((st: any, si: number) => (
-        <SetRow key={si} x={x} xi={xi} st={st} si={si} prev={prev} tp={(x.tpl || [])[si]} pr={prSet.has(si)} ghost={isAutoBlank(st) && si === x.sets.length - 1} kd={kd} />
+        <SetRow key={si} x={x} xi={xi} st={st} si={si} prev={prev} tp={(x.tpl || [])[si]} pr={prSet.has(si)} ghost={false} kd={kd} />
       ))}
+      <Btn a="g-add-set" d={{ x: xi }} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingVertical: 6 }}>
+        <Icon name="plus" size={16} color={t.accent} />
+        <Txt w={650} color={t.accent}>
+          Add set
+        </Txt>
+      </Btn>
       {nDone ? (
         <Btn
           a="g-ex-fin"
@@ -320,6 +332,7 @@ export function WorkoutPage() {
             defaultValue={w.name}
             accessibilityLabel="Workout name"
             allowFontScaling={false}
+            onFocus={() => revealFocusedInput()}
             onChangeText={(v) => {
               G().active.name = v || "Workout";
               saveActive();
@@ -425,35 +438,6 @@ export function WorkoutPage() {
           {w.editOf ? (w.pastNew ? "Save workout" : "Save changes") : "Finish workout"}
         </Txt>
       </Btn>
-
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        {[
-          ["clan", "crown", "Clan", "Boss fight live"],
-          ["stats", "network", "Stats", "PRs & badges"],
-        ].map(([v, ic, title, sub]) => (
-          <Btn
-            key={v}
-            a="g-screen"
-            v={v}
-            style={{
-              flex: 1,
-              padding: 14,
-              borderRadius: 12,
-              gap: 3,
-              backgroundImage: `linear-gradient(150deg, ${mix(t.accent, 35, t.hero1)}, ${t.hero2})`,
-              boxShadow: "0px 3px 0px rgba(0,0,0,.3)",
-            }}
-          >
-            <Icon name={ic} size={22} color={t.goldA} />
-            <Txt d w={900} size={20} caps color="#fff">
-              {title}
-            </Txt>
-            <Txt size={12} color={mix("#fff", 75, "transparent")}>
-              {sub}
-            </Txt>
-          </Btn>
-        ))}
-      </View>
     </Page>
   );
 }

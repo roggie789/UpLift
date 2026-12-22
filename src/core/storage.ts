@@ -2,6 +2,9 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { S, render } from "./state";
 import { hydrateKV, localStorage } from "./kv";
 import { toast } from "./toast";
+import { currentUserId, supabaseConfigured } from "./supabase";
+import { ensureFriendCode, loadSnapshot, saveSnapshot } from "./db";
+import { getSessionUser, rememberMeOn, signOut } from "./auth";
 
 export const LS = "upliftxp-habits-v1";
 
@@ -23,10 +26,126 @@ const deviceBackend: Backend = {
     await AsyncStorage.setItem(LS, JSON.stringify(snapshot));
   },
 };
+const cloudBackend: Backend = {
+  async load() {
+    const uid = await currentUserId();
+    if (!uid) return null;
+    return loadSnapshot(uid);
+  },
+  async saveAll(snap) {
+    const uid = await currentUserId();
+    if (!uid) return;
+    const saved = await saveSnapshot(uid, snap);
+    await deviceBackend.saveAll(saved);
+  },
+};
 let backend: Backend = deviceBackend;
 export const setBackend = (b: Backend) => {
   backend = b;
 };
+
+function applySnapshot(raw: any) {
+  if (!raw) return;
+  S.habits = raw.habits || {};
+  S.settings = { ...S.settings, ...(raw.settings || {}) };
+  S.trees = raw.trees || {};
+  if (raw.gym) Object.assign(S.gym, raw.gym);
+  if (raw.grit) S.grit = { ...S.grit, ...raw.grit };
+  if (Array.isArray(raw.todos)) S.todos = raw.todos;
+  if (Array.isArray(raw.todoHist)) S.todoHist = raw.todoHist;
+  if (raw.days && typeof raw.days === "object") S.days = raw.days;
+  if (raw.challenges && typeof raw.challenges === "object") S.challenges = raw.challenges;
+  if (raw.cardio && typeof raw.cardio === "object") S.cardio = raw.cardio;
+  if (raw.focus && typeof raw.focus === "object") S.focus = raw.focus;
+  if (raw.journal && Array.isArray(raw.journal.entries)) S.journal = raw.journal;
+  if (raw.trackers) S.trackers = raw.trackers;
+  if (raw.food) S.food = raw.food;
+  if (raw.crafts) S.crafts = raw.crafts;
+  if (raw.profile) S.profile = { ...S.profile, ...raw.profile };
+  S.identity = raw.identity || "";
+  loadHooks.forEach((f) => {
+    try {
+      f(raw);
+    } catch (e) {
+      console.warn(e);
+    }
+  });
+}
+
+function resetUserState() {
+  S.days = {};
+  S.challenges = {};
+  S.cardio = { steps: {}, runs: {} };
+  S.focus = { sessions: {} };
+  S.todos = [];
+  S.todoHist = [];
+  S.journal = { entries: [] };
+  S.trackers = {};
+  S.grit = { claims: [], spent: 0, owned: [], skin: "" };
+  S.gym = { workouts: {}, templates: {}, active: null, screen: "home", bw: [], plan: { dates: {}, weekly: {} } };
+  S.habits = {};
+  S.trees = {};
+  S.identity = "";
+  S.profile = { name: "You", color: "#D85A30" };
+  S.settings = { start: 10, cap: 15, days: 66, floor: 55 };
+  S.food = undefined;
+  S.crafts = undefined;
+}
+
+async function attachFriendCode() {
+  const uid = await currentUserId();
+  if (!uid || S.mode !== "db") return;
+  try {
+    const code = await ensureFriendCode(uid, S.profile?.name);
+    if (code && S.profile?.frCode !== code) {
+      S.profile = { ...S.profile, frCode: code };
+      saveLocal();
+    }
+  } catch (e) {
+    console.warn(e);
+  }
+}
+
+/** After auth: load this account from the database. Never copy leftover phone data onto a new account. */
+export async function syncAfterAuth(opts?: { fresh?: boolean }) {
+  const uid = await currentUserId();
+  if (!uid) return;
+  setBackend(cloudBackend);
+  S.mode = "db";
+  if (opts?.fresh) {
+    resetUserState();
+    await saveSnapshot(uid, snapshot());
+    applySnapshot(await loadSnapshot(uid));
+  } else {
+    applySnapshot(await loadSnapshot(uid));
+  }
+  await attachFriendCode();
+  S.loaded = true;
+  render();
+}
+
+/** Sign out, clear in-memory user data, and return to the auth gate. */
+export async function logoutAccount() {
+  clearTimeout(saveT);
+  try {
+    const uid = await currentUserId();
+    if (uid && S.mode === "db") await saveSnapshot(uid, snapshot());
+  } catch (e) {
+    console.warn(e);
+  }
+  await signOut();
+  resetUserState();
+  setBackend(deviceBackend);
+  S.mode = "auth";
+  S.skillSheet = null;
+  S.gymSheet = null;
+  S.ob = null;
+  S.section = "home";
+  S.loaded = true;
+  render();
+}
+
+let saveT: any = null;
 
 const queues: Record<string, Promise<any>> = {};
 export function queue(id: string, fn: () => Promise<any> | any) {
@@ -57,7 +176,6 @@ export function snapshot() {
   };
 }
 
-let saveT: any = null;
 /** Save everything. Debounced so a burst of edits writes once. */
 export function saveLocal() {
   clearTimeout(saveT);
@@ -65,7 +183,12 @@ export function saveLocal() {
 }
 
 export function newId() {
-  return "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const c: any = globalThis.crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => {
+    const r = (Math.random() * 16) | 0;
+    return (ch === "x" ? r : (r & 0x3) | 0x8).toString(16);
+  });
 }
 
 /* Hooks other modules register to run once data has loaded (purge old deleted habits, upgrade rules, etc.). */
@@ -88,34 +211,25 @@ export async function boot() {
     const v = localStorage.getItem("upliftxp-view");
     if (v && ["total", "week", "month"].includes(v)) S.view = v;
   } catch {}
-  S.mode = "local";
   try {
-    const raw = await backend.load();
-    if (raw) {
-      S.habits = raw.habits || {};
-      S.settings = { ...S.settings, ...(raw.settings || {}) };
-      S.trees = raw.trees || {};
-      if (raw.gym) Object.assign(S.gym, raw.gym);
-      if (raw.grit) S.grit = { ...S.grit, ...raw.grit };
-      if (Array.isArray(raw.todos)) S.todos = raw.todos;
-      if (Array.isArray(raw.todoHist)) S.todoHist = raw.todoHist;
-      if (raw.days && typeof raw.days === "object") S.days = raw.days;
-      if (raw.challenges && typeof raw.challenges === "object") S.challenges = raw.challenges;
-      if (raw.cardio && typeof raw.cardio === "object") S.cardio = raw.cardio;
-      if (raw.focus && typeof raw.focus === "object") S.focus = raw.focus;
-      if (raw.journal && Array.isArray(raw.journal.entries)) S.journal = raw.journal;
-      if (raw.trackers) S.trackers = raw.trackers;
-      if (raw.food) S.food = raw.food;
-      if (raw.crafts) S.crafts = raw.crafts;
-      if (raw.profile) S.profile = { ...S.profile, ...raw.profile };
-      S.identity = raw.identity || "";
-      loadHooks.forEach((f) => {
-        try {
-          f(raw);
-        } catch (e) {
-          console.warn(e);
-        }
-      });
+    if (supabaseConfigured) {
+      const user = await getSessionUser();
+      if (user && !rememberMeOn()) {
+        await signOut();
+        S.mode = "auth";
+      } else if (user) {
+        setBackend(cloudBackend);
+        S.mode = "db";
+        const raw = await cloudBackend.load();
+        applySnapshot(raw);
+        await attachFriendCode();
+      } else {
+        S.mode = "auth";
+      }
+    } else {
+      S.mode = "local";
+      const raw = await backend.load();
+      applySnapshot(raw);
     }
   } catch (e) {
     console.warn(e);

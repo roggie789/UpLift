@@ -221,9 +221,11 @@ export function Shell() {
         <SkillSheet />
         <GymSheet />
       </View>
-      {overlays.map(({ key, C }) => (
-        <C key={key} />
-      ))}
+      <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 50 }]}>
+        {overlays.map(({ key, C }) => (
+          <C key={key} />
+        ))}
+      </View>
       <ToastHost />
       <FxLayer />
     </View>

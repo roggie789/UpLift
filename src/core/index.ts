@@ -3,7 +3,7 @@ export * from "./dates";
 export * from "./util";
 export * from "./settings";
 export { localStorage } from "./kv";
-export { LS, queue, saveLocal, newId, boot, onBoot, onLoad, setBackend, snapshot } from "./storage";
+export { LS, queue, saveLocal, newId, boot, onBoot, onLoad, setBackend, snapshot, logoutAccount } from "./storage";
 export { toast, clearToast } from "./toast";
 export { buzz, tap } from "./haptics";
 export { chime } from "./sound";

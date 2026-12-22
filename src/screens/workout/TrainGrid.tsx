@@ -10,7 +10,7 @@ import { Icon } from "../../ui/Icon";
 import { Txt } from "../../ui/Txt";
 import { Btn } from "../../ui/Btn";
 import { Card, Seg } from "../../ui/kit";
-import { wList, dayColor, tplColor, planFor, PPL } from "../../logic/workout";
+import { wList, trainColor, tplColor, planFor, recentTrainTemplates } from "../../logic/workout";
 const monOf = (d: Date) => addDays(d, -((d.getDay() + 6) % 7));
 
 function GtDayCell({ byDay, d, tk, lbl, theme: t }: { byDay: any; d: Date; tk: string; lbl: any; theme: any }) {
@@ -28,7 +28,7 @@ function GtDayCell({ byDay, d, tk, lbl, theme: t }: { byDay: any; d: Date; tk: s
     justifyContent: "center" as const,
   };
   if (L.length) {
-    const c = dayColor(L);
+    const c = trainColor(L);
     return (
       <Btn a="g-cal-day" v={L[0].id} accessibilityLabel={`${d.getDate()} ${MON[d.getMonth()]}: ${L.map((x: any) => x.name).join(", ")}`} style={{ ...cellStyle, backgroundColor: c, borderWidth: isT ? 2 : 0, borderColor: t.ink }}>
         <Txt w={700} size={12} color="#fff">
@@ -190,7 +190,7 @@ function GtTotal({ byDay, tk, start }: { byDay: any; tk: string; start: Date }) 
             if (k > keyOf(addDays(thisMon, 6))) return <View key={k} style={{ width: 18, height: 18 }} />;
             const L = byDay[k] || [];
             if (L.length) {
-              return <View key={k} style={{ width: 18, height: 18, borderRadius: 4, backgroundColor: dayColor(L) }} />;
+              return <View key={k} style={{ width: 18, height: 18, borderRadius: 4, backgroundColor: trainColor(L) }} />;
             }
             const pid = planFor(k),
               pt = pid && (require("../../core/state").G().templates[pid]);
@@ -265,11 +265,11 @@ export function GymTrainGrid() {
       <Seg options={[["total", "Total"], ["week", "Past 7"], ["month", "Month"]]} value={V} a="g-gtview" sm />
       {V === "total" ? <GtTotal byDay={byDay} tk={tk} start={start} /> : V === "week" ? <GtPast7 byDay={byDay} tk={tk} /> : <GtMonth byDay={byDay} tk={tk} />}
       <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
-        {[PPL.push, PPL.pull, PPL.legs].map((x: any) => (
-          <View key={x.name} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: x.c }} />
-            <Txt size={12} color={t.muted}>
-              {x.name}
+        {recentTrainTemplates(5).map((tpl: any) => (
+          <View key={tpl.id} style={{ flexDirection: "row", alignItems: "center", gap: 5, maxWidth: "100%" }}>
+            <View style={{ width: 10, height: 10, borderRadius: 3, backgroundColor: tplColor(tpl) }} />
+            <Txt size={12} color={t.muted} numberOfLines={1}>
+              {tpl.name}
             </Txt>
           </View>
         ))}

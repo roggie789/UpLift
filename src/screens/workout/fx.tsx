@@ -1,9 +1,10 @@
 /* Workout celebrations: setWin, exercise complete, workout complete overlays. */
-import React, { useEffect, useState } from "react";
-import { View, Pressable } from "react-native";
-import Animated, { FadeIn, ZoomIn, Easing } from "react-native-reanimated";
+import React, { useEffect, useMemo, useState } from "react";
+import { View, Pressable, ScrollView, useWindowDimensions } from "react-native";
+import Animated, { FadeIn, ZoomIn, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
+import Svg, { Defs, G as SvgG, Mask, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { S, G, useApp, render } from "../../core/state";
+import { S, useApp } from "../../core/state";
 import { mix } from "../../theme/color";
 import { useT } from "../../theme/theme";
 import { display } from "../../theme/fonts";
@@ -11,38 +12,92 @@ import { Icon } from "../../ui/Icon";
 import { Txt } from "../../ui/Txt";
 import { Btn } from "../../ui/Btn";
 import { PrimaryBtn, GhostBtn, Input } from "../../ui/kit";
-import { BTIER, realPrs, fmtKg, fmtDur } from "../../logic/workout";
+import { BTIER, realPrs, fmtKg, fmtDur, dismissSetWin } from "../../logic/workout";
 import { GRIT } from "../../logic/home";
 import { coinTxt } from "../../core/util";
 import { KU } from "../../core";
 
-function Rays({ top = "38%" }: { top?: any }) {
+/** Prototype .xw-rays: repeating accent/gold stripes, radially faded, spinning. */
+function Rays({
+  top = "38%",
+  spinMs = 9000,
+  fadeFrom = 0.18,
+  fadeTo = 0.58,
+  span = 2.2,
+  introMs = 700,
+  introDelay = 150,
+}: {
+  top?: any;
+  spinMs?: number;
+  fadeFrom?: number;
+  fadeTo?: number;
+  span?: number;
+  introMs?: number;
+  introDelay?: number;
+}) {
   const t = useT();
+  const { width, height } = useWindowDimensions();
+  const size = Math.round(span >= 3 ? Math.hypot(width, height) * 1.08 : Math.max(width, height) * span);
+  const spin = useSharedValue(0);
+  const intro = useSharedValue(0);
+  useEffect(() => {
+    intro.value = 0;
+    spin.value = 0;
+    intro.value = withDelay(introDelay, withTiming(1, { duration: introMs, easing: Easing.bezier(0.2, 1.2, 0.3, 1) }));
+    spin.value = withRepeat(withTiming(360, { duration: spinMs, easing: Easing.linear }), -1, false);
+  }, [intro, introDelay, introMs, spin, spinMs]);
+  const st = useAnimatedStyle(() => ({
+    opacity: intro.value,
+    transform: [{ scale: 0.2 + intro.value * 0.8 }, { rotate: `${spin.value}deg` }] as const,
+  }));
+  const accent = mix(t.accent, 38, "transparent");
+  const gold = mix(t.goldB, 26, "transparent");
+  const wedges = useMemo(() => {
+    const cx = size / 2,
+      cy = size / 2,
+      r = size / 2;
+    const pt = (deg: number) => {
+      const a = ((deg - 90) * Math.PI) / 180;
+      return `${(cx + r * Math.cos(a)).toFixed(2)} ${(cy + r * Math.sin(a)).toFixed(2)}`;
+    };
+    const out: React.ReactNode[] = [];
+    for (let i = 0; i < 40; i++) {
+      const kind = i % 4;
+      if (kind === 1 || kind === 3) continue;
+      const a0 = i * 9,
+        a1 = a0 + 9;
+      out.push(<Path key={i} d={`M ${cx} ${cy} L ${pt(a0)} A ${r} ${r} 0 0 1 ${pt(a1)} Z`} fill={kind === 0 ? accent : gold} />);
+    }
+    return out;
+  }, [accent, gold, size]);
   return (
-    <View
+    <Animated.View
       pointerEvents="none"
-      style={{
-        position: "absolute",
-        top,
-        left: "50%",
-        width: 900,
-        height: 900,
-        marginLeft: -450,
-        marginTop: -450,
-        borderRadius: 450,
-        backgroundImage: `conic-gradient(from 0deg, ${mix(t.accent, 35, "transparent")}, transparent 8%, ${mix(t.goldA, 40, "transparent")}, transparent 18%, ${mix(t.accent, 30, "transparent")}, transparent 28%)`,
-        opacity: 0.55,
-      }}
-    />
+      style={[{ position: "absolute", top, left: "50%", width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2 }, st]}
+    >
+      <Svg width={size} height={size}>
+        <Defs>
+          <RadialGradient id="xwRayFade" cx={size / 2} cy={size / 2} r={size / 2} gradientUnits="userSpaceOnUse">
+            <Stop offset="0" stopColor="#fff" stopOpacity={1} />
+            <Stop offset={fadeFrom} stopColor="#fff" stopOpacity={1} />
+            <Stop offset={fadeTo} stopColor="#fff" stopOpacity={0} />
+          </RadialGradient>
+          <Mask id="xwRayMask">
+            <Rect x={0} y={0} width={size} height={size} fill="url(#xwRayFade)" />
+          </Mask>
+        </Defs>
+        <SvgG mask="url(#xwRayMask)">{wedges}</SvgG>
+      </Svg>
+    </Animated.View>
   );
 }
 
-function Ring({ delay, size, color }: { delay: number; size: number; color: string }) {
+function Ring({ delay, size, color, top = "38%" }: { delay: number; size: number; color: string; top?: any }) {
   return (
     <Animated.View
       entering={ZoomIn.delay(delay).duration(700).easing(Easing.out(Easing.cubic))}
       pointerEvents="none"
-      style={{ position: "absolute", top: "38%", left: "50%", width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, borderRadius: size / 2, borderWidth: 2, borderColor: color, opacity: 0.45 }}
+      style={{ position: "absolute", top, left: "50%", width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, borderRadius: size / 2, borderWidth: 2, borderColor: color, opacity: 0.45 }}
     />
   );
 }
@@ -83,10 +138,14 @@ export function SetWinOverlay() {
   if (!sw) return null;
   const info = sw.info;
   return (
-    <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 95, alignItems: "center", justifyContent: "center", backgroundImage: `radial-gradient(circle at 50% 42%, ${mix(t.hero2, 82, "transparent")} 0%, ${mix(t.hero1, 70, "transparent")} 38%, ${mix(t.hero1, 45, "transparent")} 75%)` }}>
-      <Rays top="42%" />
-      <Ring delay={50} size={90} color={t.accent} />
-      <Ring delay={160} size={140} color={t.goldA} />
+    <Pressable
+      onPress={() => dismissSetWin()}
+      accessibilityLabel="Dismiss set reward"
+      style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 95, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundImage: `radial-gradient(circle at 50% 50%, ${mix(t.hero2, 82, "transparent")} 0%, ${mix(t.hero1, 70, "transparent")} 38%, ${mix(t.hero1, 45, "transparent")} 75%)` }}
+    >
+      <Rays top="50%" spinMs={6000} fadeFrom={0.78} fadeTo={1} span={3} introMs={500} introDelay={0} />
+      <Ring delay={50} size={90} color={t.accent} top="50%" />
+      <Ring delay={160} size={140} color={t.goldA} top="50%" />
       <Animated.View entering={FadeIn.duration(180)} style={{ alignItems: "center", gap: 8 }}>
         <Txt w={700} size={14} caps ls={1.2} color={mix("#fff", 80, t.muted)}>
           Set {info.n || ""} done
@@ -108,7 +167,7 @@ export function SetWinOverlay() {
           </View>
         ) : null}
       </Animated.View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -126,20 +185,37 @@ export function ExWinOverlay() {
       accessibilityLabel="Exercise complete"
       style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 95, alignItems: "center", justifyContent: "center", backgroundImage: `radial-gradient(circle at 50% 38%, ${mix(t.hero2, 85, "transparent")}, ${mix(t.hero1, 95, "#000")})` }}
     >
-      <Rays />
-      <Ring delay={80} size={100} color={t.accent} />
-      <Ring delay={180} size={160} color={t.goldA} />
-      <Ring delay={280} size={220} color={mix(t.accent, 50, "#fff")} />
-      <Animated.View entering={FadeIn.duration(220)} style={{ alignItems: "center", gap: 10, paddingHorizontal: 24, maxWidth: 360 }}>
-        <View style={{ width: 88, height: 88, borderRadius: 44, alignItems: "center", justifyContent: "center", backgroundImage: info.pr ? `linear-gradient(160deg, ${t.goldA}, ${t.goldB} 55%, ${t.goldC})` : `linear-gradient(160deg, ${t.accent}, ${mix(t.accent, 70, "#000")})` }}>
-          <Icon name={info.pr ? "crown" : "check"} size={40} color="#fff" />
-        </View>
+      <Rays top="50%" />
+      <Ring delay={80} size={100} color={t.accent} top="50%" />
+      <Ring delay={180} size={160} color={t.goldA} top="50%" />
+      <Ring delay={280} size={220} color={mix(t.accent, 50, "#fff")} top="50%" />
+      <View
+        pointerEvents="none"
+        style={{
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          width: 112,
+          height: 112,
+          marginLeft: -56,
+          marginTop: -56,
+          borderRadius: 56,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundImage: info.pr ? `linear-gradient(160deg, ${t.goldA}, ${t.goldB} 55%, ${t.goldC})` : `linear-gradient(160deg, ${t.accent}, ${mix(t.accent, 70, "#000")})`,
+        }}
+      >
+        <Icon name={info.pr ? "crown" : "check"} size={52} color="#fff" />
+      </View>
+      <Animated.View entering={FadeIn.duration(220)} style={{ position: "absolute", bottom: "50%", marginBottom: 68, left: 24, right: 24, alignItems: "center", gap: 8, zIndex: 2 }}>
         <Txt d w={900} size={34} caps center color="#fff" ls={1}>
           EXERCISE{"\n"}COMPLETE
         </Txt>
         <Txt w={650} size={16} color={mix("#fff", 85, t.muted)} center>
           {info.name}
         </Txt>
+      </Animated.View>
+      <Animated.View entering={FadeIn.duration(220)} style={{ position: "absolute", top: "50%", marginTop: 70, left: 24, right: 24, alignItems: "center", gap: 10, zIndex: 2 }}>
         <XpRoll target={info.xp || 0} delay={550} dur={900} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "center" }}>
           <Chip icon="list-checks" label={`${info.sets} set${info.sets === 1 ? "" : "s"}`} />
@@ -178,23 +254,14 @@ export function CompleteOverlay() {
     prs = w.prs || [],
     grit = GRIT.workout + realPrs(w) * GRIT.pr,
     dur = fmtDur(new Date(w.end).getTime() - new Date(w.start).getTime());
-  const skip = () => {
-    if (!S.gDone) return;
-    S.gDone = null;
-    G().screen = "home";
-    render();
-  };
   return (
-    <Pressable
-      onPress={(e) => {
-        /* tap empty area to skip — buttons stop propagation via nested Pressables */
-      }}
+    <View
       accessibilityLabel="Workout complete"
       style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 94, paddingTop: Math.max(24, ins.top), paddingBottom: Math.max(24, ins.bottom), paddingHorizontal: 16, backgroundImage: `radial-gradient(circle at 50% 38%, ${mix(t.hero2, 85, "transparent")}, ${mix(t.hero1, 95, "#000")})` }}
     >
-      <Pressable onPress={skip} style={{ flex: 1, alignItems: "center" }}>
-        <Rays top="24%" />
-        <View style={{ alignItems: "center", gap: 10, width: "100%", maxWidth: 380, marginTop: 24 }} onStartShouldSetResponder={() => true}>
+      <Rays top="24%" />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ alignItems: "center", paddingBottom: 28 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <View style={{ alignItems: "center", gap: 10, width: "100%", maxWidth: 380, marginTop: 24 }}>
           <View style={{ width: 124, height: 124, borderRadius: 62, alignItems: "center", justifyContent: "center", backgroundImage: `linear-gradient(160deg, ${t.goldA}, ${t.goldB} 55%, ${t.goldC})` }}>
             <Icon name="trophy" size={60} color="#fff" />
           </View>
@@ -269,8 +336,8 @@ export function CompleteOverlay() {
             <PrimaryBtn a="g-done-close" label="Done" style={{ width: "100%", maxWidth: 260, height: 52 }} />
           </View>
         </View>
-      </Pressable>
-    </Pressable>
+      </ScrollView>
+    </View>
   );
 }
 

@@ -9,6 +9,7 @@ import { mix } from "../../theme/color";
 import { Btn } from "../../ui/Btn";
 import { Icon } from "../../ui/Icon";
 import { Txt } from "../../ui/Txt";
+import { TourSpot } from "../../ui/tourSpot";
 function ringsSvg(tracks: string[], t: any) {
   const cx = 132, SW = 10, gap = 3;
   const dk = (c: string) => (c === "var(--g-c)" ? mix(tok(c, t), 80, "#5a5a5a") : mix(tok(c, t), 94, "#000"));
@@ -47,6 +48,7 @@ export function DayRingsCard() {
   const corePct = (coreR * 2 / 264) * ringW;
 
   return (
+    <TourSpot sel=".dr-card">
     <View style={{ backgroundColor: t.surface, borderRadius: 20, borderWidth: 1, borderColor: t.line, padding: 14, gap: 12, boxShadow: t.shadow }}>
       <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
         <View style={{ width: ringW, height: ringW, alignItems: "center", justifyContent: "center" }}>
@@ -99,5 +101,6 @@ export function DayRingsCard() {
         <Icon name="chevron-right" size={16} color={t.accent} />
       </Btn>
     </View>
+    </TourSpot>
   );
 }
