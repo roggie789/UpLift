@@ -1,0 +1,319 @@
+erDiagram
+  users ||--|| profiles : has
+  users ||--|| habit_settings : has
+  users ||--|| grit_wallets : has
+  users ||--|| friend_codes : has
+
+  users ||--o{ habits : owns
+  habits ||--o{ habit_checks : logged_on
+
+  users ||--o{ workout_templates : owns
+  workout_templates ||--o{ template_exercises : contains
+  template_exercises ||--o{ template_sets : presets
+
+  users ||--o{ workouts : owns
+  workout_templates ||--o{ workouts : started_from
+  workouts ||--o{ workout_exercises : contains
+  workout_exercises ||--o{ workout_sets : contains
+  workouts ||--o{ workout_prs : earned
+
+  users ||--o{ bodyweight_logs : logs
+  users ||--o{ plan_dates : schedules
+  users ||--o{ plan_weekly : defaults
+  workout_templates ||--o{ plan_dates : linked
+  workout_templates ||--o{ plan_weekly : linked
+
+  users ||--o{ todos : owns
+  users ||--o{ todo_history : archives
+  users ||--o{ journal_entries : writes
+  users ||--o{ day_notes : annotates
+  users ||--o{ day_reminders : schedules
+  users ||--o{ challenges : starts
+  challenges ||--o{ challenge_logs : progresses
+  users ||--o{ cardio_steps : logs
+  users ||--o{ cardio_runs : logs
+  users ||--o{ focus_sessions : logs
+
+  users ||--o{ grit_claims : claims
+  users ||--o{ grit_owned_skins : unlocks
+
+  users ||--o{ skill_trees : owns
+  skill_trees ||--o{ skill_nodes : contains
+  skill_trees ||--o{ skill_sessions : logged
+  skill_nodes ||--o{ skill_sessions : optional_node
+
+  users ||--o{ trackers : owns
+  trackers ||--o{ tracker_logs : values
+  users ||--o{ user_exercise_muscles : overrides
+
+  users ||--|| food_profile : has
+  users ||--o{ food_custom_items : owns
+  users ||--o{ food_saved_meals : owns
+  users ||--o{ food_log_entries : logs
+  users ||--o{ food_water_logs : logs
+  users ||--o{ food_recent : remembers
+
+  users ||--o{ craft_skills : owns
+  craft_skills ||--o{ craft_sessions : practiced
+  users ||--o{ craft_sessions : logs
+
+  users ||--o{ friendships : connects
+  users ||--o{ clans : leads
+  clans ||--o{ clan_members : has
+  users ||--o{ clan_members : joins
+  clans ||--o{ clan_invites : pending
+  clans ||--o{ clan_chest_claims : rewards
+  users ||--o{ clan_chest_claims : claims_chest
+
+  users {
+    uuid id PK
+    text email
+  }
+  profiles {
+    uuid user_id PK
+    text display_name
+    text sex
+    text units
+    text prefs
+  }
+  habit_settings {
+    uuid user_id PK
+    int start_xp
+    int cap_xp
+    int mastery_days
+    int floor_pct
+  }
+  habits {
+    uuid id PK
+    uuid user_id FK
+    text name
+    bool gym_link
+  }
+  habit_checks {
+    uuid habit_id FK
+    date day
+  }
+  workout_templates {
+    uuid id PK
+    uuid user_id FK
+    text name
+  }
+  template_exercises {
+    uuid id PK
+    uuid template_id FK
+    text name
+  }
+  template_sets {
+    uuid id PK
+    uuid template_exercise_id FK
+    float kg
+    float reps
+  }
+  workouts {
+    uuid id PK
+    uuid user_id FK
+    text status
+    int xp
+    uuid template_id FK
+  }
+  workout_exercises {
+    uuid id PK
+    uuid workout_id FK
+    text name
+  }
+  workout_sets {
+    uuid id PK
+    uuid exercise_id FK
+    float kg
+    float reps
+    bool done
+  }
+  workout_prs {
+    uuid id PK
+    uuid workout_id FK
+    text exercise_name
+    text label
+  }
+  bodyweight_logs {
+    uuid user_id FK
+    date day
+    float kg
+  }
+  plan_dates {
+    uuid user_id FK
+    date day
+    uuid template_id FK
+  }
+  plan_weekly {
+    uuid user_id FK
+    int weekday
+    uuid template_id FK
+  }
+  todos {
+    uuid id PK
+    uuid user_id FK
+    text text
+    bool done
+  }
+  todo_history {
+    uuid id PK
+    uuid user_id FK
+    text text
+    date done_at
+  }
+  journal_entries {
+    uuid id PK
+    uuid user_id FK
+    date day
+    text title
+  }
+  day_notes {
+    uuid user_id FK
+    date day
+    text note
+  }
+  day_reminders {
+    uuid id PK
+    uuid user_id FK
+    date day
+    text text
+  }
+  challenges {
+    uuid id PK
+    uuid user_id FK
+    text name
+    text type
+  }
+  challenge_logs {
+    uuid challenge_id FK
+    date day
+    float value
+  }
+  cardio_steps {
+    uuid user_id FK
+    date day
+    int steps
+  }
+  cardio_runs {
+    uuid id PK
+    uuid user_id FK
+    float km
+  }
+  focus_sessions {
+    uuid id PK
+    uuid user_id FK
+    int sec
+  }
+  grit_wallets {
+    uuid user_id PK
+    int spent
+    text skin
+  }
+  grit_claims {
+    uuid user_id FK
+    date day
+  }
+  grit_owned_skins {
+    uuid user_id FK
+    text skin_id
+  }
+  skill_trees {
+    uuid id PK
+    uuid user_id FK
+    text name
+  }
+  skill_nodes {
+    uuid id PK
+    uuid tree_id FK
+    text name
+  }
+  skill_sessions {
+    uuid id PK
+    uuid tree_id FK
+    date day
+  }
+  trackers {
+    uuid id PK
+    uuid user_id FK
+    text name
+  }
+  tracker_logs {
+    uuid tracker_id FK
+    date day
+    float value
+  }
+  user_exercise_muscles {
+    uuid user_id FK
+    text exercise_name
+  }
+  food_profile {
+    uuid user_id PK
+    int water_goal_ml
+  }
+  food_custom_items {
+    uuid id PK
+    uuid user_id FK
+    text name
+  }
+  food_saved_meals {
+    uuid id PK
+    uuid user_id FK
+    text name
+  }
+  food_log_entries {
+    uuid id PK
+    uuid user_id FK
+    date day
+    text meal
+  }
+  food_water_logs {
+    uuid id PK
+    uuid user_id FK
+    date day
+    int ml
+  }
+  food_recent {
+    uuid user_id FK
+    text food_key
+  }
+  craft_skills {
+    uuid id PK
+    uuid user_id FK
+    text name
+  }
+  craft_sessions {
+    uuid id PK
+    uuid user_id FK
+    uuid skill_id FK
+    int sec
+  }
+  friendships {
+    uuid user_id FK
+    uuid friend_id FK
+    text status
+  }
+  friend_codes {
+    uuid user_id PK
+    text code
+  }
+  clans {
+    uuid id PK
+    text name
+    text code
+    uuid leader_id FK
+  }
+  clan_members {
+    uuid clan_id FK
+    uuid user_id FK
+    text role
+  }
+  clan_invites {
+    uuid id PK
+    uuid clan_id FK
+    text status
+  }
+  clan_chest_claims {
+    uuid clan_id FK
+    uuid user_id FK
+    text chest_key
+  }

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UpliftXP — Database ERD</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: #14110f;
+      color: #f5efe9;
+    }
+    header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #3a2e28;
+    }
+    h1 { margin: 0 0 4px; font-size: 1.25rem; }
+    p { margin: 0; opacity: 0.7; font-size: 0.9rem; }
+    .wrap { padding: 12px; overflow: auto; }
+    #err {
+      display: none;
+      margin: 16px 20px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #3a1c1c;
+      border: 1px solid #8a3a3a;
+      color: #ffc9c9;
+      white-space: pre-wrap;
+    }
+    img { max-width: none; background: #1a1512; border-radius: 12px; }
+    .fallback { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>UpliftXP database relations</h1>
+    <p>If this page is blank, open <code>erd.svg</code> in the same folder instead.</p>
+  </header>
+  <div id="err"></div>
+  <div class="wrap">
+    <img class="fallback" id="svgImg" src="./erd.svg" alt="UpliftXP ERD" />
+    <pre class="mermaid" id="chart">
+erDiagram
+  users ||--|| profiles : has
+  users ||--|| habit_settings : has
+  users ||--|| grit_wallets : has
+  users ||--|| friend_codes : has
+  users ||--o{ habits : owns
+  habits ||--o{ habit_checks : logged_on
+  users ||--o{ workout_templates : owns
+  workout_templates ||--o{ template_exercises : contains
+  template_exercises ||--o{ template_sets : presets
+  users ||--o{ workouts : owns
+  workout_templates ||--o{ workouts : started_from
+  workouts ||--o{ workout_exercises : contains
+  workout_exercises ||--o{ workout_sets : contains
+  workouts ||--o{ workout_prs : earned
+  users ||--o{ bodyweight_logs : logs
+  users ||--o{ plan_dates : schedules
+  users ||--o{ plan_weekly : defaults
+  workout_templates ||--o{ plan_dates : linked
+  workout_templates ||--o{ plan_weekly : linked
+  users ||--o{ todos : owns
+  users ||--o{ todo_history : archives
+  users ||--o{ journal_entries : writes
+  users ||--o{ day_notes : annotates
+  users ||--o{ day_reminders : schedules
+  users ||--o{ challenges : starts
+  challenges ||--o{ challenge_logs : progresses
+  users ||--o{ cardio_steps : logs
+  users ||--o{ cardio_runs : logs
+  users ||--o{ focus_sessions : logs
+  users ||--o{ grit_claims : claims
+  users ||--o{ grit_owned_skins : unlocks
+  users ||--o{ skill_trees : owns
+  skill_trees ||--o{ skill_nodes : contains
+  skill_trees ||--o{ skill_sessions : logged
+  users ||--o{ trackers : owns
+  trackers ||--o{ tracker_logs : values
+  users ||--o{ friendships : connects
+  users ||--o{ clans : leads
+  clans ||--o{ clan_members : has
+  users ||--o{ clan_members : joins
+  clans ||--o{ clan_invites : pending
+  clans ||--o{ clan_chest_claims : rewards
+  users ||--o{ clan_chest_claims : claims_chest
+  users {
+    uuid id PK
+    text email
+  }
+  profiles {
+    uuid user_id PK
+    text display_name
+    text sex
+    text units
+  }
+  habits {
+    uuid id PK
+    uuid user_id FK
+    text name
+  }
+  habit_checks {
+    uuid habit_id FK
+    date day
+  }
+  workouts {
+    uuid id PK
+    uuid user_id FK
+    text status
+    int xp
+  }
+  workout_exercises {
+    uuid id PK
+    uuid workout_id FK
+    text name
+  }
+  workout_sets {
+    uuid id PK
+    uuid exercise_id FK
+    float kg
+    float reps
+  }
+  workout_templates {
+    uuid id PK
+    uuid user_id FK
+    text name
+  }
+  challenges {
+    uuid id PK
+    uuid user_id FK
+    text name
+  }
+  clans {
+    uuid id PK
+    text name
+    uuid leader_id FK
+  }
+  clan_members {
+    uuid clan_id FK
+    uuid user_id FK
+  }
+    </pre>
+  </div>
+  <script type="module">
+    const err = document.getElementById("err");
+    const img = document.getElementById("svgImg");
+    try {
+      const mermaid = (await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")).default;
+      mermaid.initialize({ startOnLoad: false, theme: "dark", er: { useMaxWidth: false } });
+      await mermaid.run({ nodes: [document.getElementById("chart")] });
+    } catch (e) {
+      err.style.display = "block";
+      err.textContent = "Mermaid CDN failed (" + e.message + "). Showing erd.svg fallback if present.";
+      img.classList.add("fallback");
+      img.style.display = "block";
+      document.getElementById("chart").style.display = "none";
+    }
+  </script>
+</body>
+</html>
