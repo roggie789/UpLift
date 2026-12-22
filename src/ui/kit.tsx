@@ -1,5 +1,6 @@
 import React from "react";
 import { View, TextInput, type ViewStyle, type StyleProp, type TextInputProps } from "react-native";
+import { revealFocusedInput } from "./keyboard";
 import { useT } from "../theme/theme";
 import { body } from "../theme/fonts";
 import { mix } from "../theme/color";
@@ -113,6 +114,10 @@ export const Input = React.forwardRef<React.ComponentRef<typeof TextInput>, Text
       selectionColor={t.accent}
       allowFontScaling={false}
       {...p}
+      onFocus={(e) => {
+        p.onFocus?.(e);
+        revealFocusedInput();
+      }}
       style={[{ minHeight: 44, borderRadius: 12, borderWidth: 1, borderColor: t.line, backgroundColor: t.surface2, paddingHorizontal: 12, paddingVertical: p.multiline ? 10 : 0, color: t.ink, fontSize: 15, ...body(400), textAlignVertical: p.multiline ? "top" : "center" }, p.style]}
     />
   );

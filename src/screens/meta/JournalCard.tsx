@@ -6,6 +6,7 @@ import { useT } from "../../theme/theme";
 import { mix } from "../../theme/color";
 import { jrClean } from "../../logic/meta";
 import { TodoList } from "../home/TodoList";
+import { TourSpot } from "../../ui/tourSpot";
 
 /**
  * Notebook-paper to-do card on Home (prototype journalCard + jr-todo).
@@ -21,6 +22,7 @@ export function JournalCard({ children }: { children?: React.ReactNode }) {
   const marginRed = mix("#E0574A", 55, "transparent");
 
   return (
+    <TourSpot sel=".jr-card">
     <View
       accessibilityLabel="Notebook"
       style={{
@@ -103,5 +105,6 @@ export function JournalCard({ children }: { children?: React.ReactNode }) {
         {body}
       </View>
     </View>
+    </TourSpot>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { View, KeyboardAvoidingView, Platform, ScrollView, useWindowDimensions, Pressable, type StyleProp, type ViewStyle } from "react-native";
+import { View, KeyboardAvoidingView, useWindowDimensions, Pressable, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { S } from "../core/state";
@@ -12,6 +12,7 @@ import { Btn } from "./Btn";
 import { Icon } from "./Icon";
 import { Txt } from "./Txt";
 import { IconBtn } from "./kit";
+import { KbScrollView } from "./keyboard";
 
 /**
  * .scrim + .sheet — bottom sheet. Tapping the backdrop dispatches `bgAction` ("close-bg" by default),
@@ -29,7 +30,7 @@ export function Sheet({ children, bgAction = "close-bg", c, style, top, scroll =
   return (
     <Animated.View entering={rm ? undefined : FadeIn.duration(160)} exiting={rm ? undefined : FadeOut.duration(140)} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 35 }}>
       <Pressable accessibilityLabel="Close" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.scrim }} onPress={() => dispatch(bgAction, makeBtn({ a: bgAction }))} />
-      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: top ? "flex-start" : "flex-end", paddingTop: ins.top }} pointerEvents="box-none">
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: top ? "flex-start" : "flex-end", paddingTop: ins.top }} pointerEvents="box-none">
         <Animated.View
           entering={rm ? undefined : (top ? FadeInDown : SlideInDown).duration(240)}
           exiting={rm ? undefined : (top ? FadeOut : SlideOutDown).duration(180)}
@@ -40,9 +41,9 @@ export function Sheet({ children, bgAction = "close-bg", c, style, top, scroll =
           ]}
         >
           {scroll ? (
-            <ScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ paddingTop: 20, paddingHorizontal: 16, paddingBottom: 20 + (top ? 0 : ins.bottom) }}>
+            <KbScrollView keyboardShouldPersistTaps="handled" bounces={false} contentContainerStyle={{ paddingTop: 20, paddingHorizontal: 16, paddingBottom: 20 + (top ? 0 : ins.bottom) }}>
               {body}
-            </ScrollView>
+            </KbScrollView>
           ) : (
             <View style={{ paddingTop: 20, paddingHorizontal: 16, paddingBottom: 20 + (top ? 0 : ins.bottom), flexShrink: 1 }}>{body}</View>
           )}
@@ -152,7 +153,7 @@ export function ToastHost() {
   const ts = toastState;
   if (!ts) return null;
   return (
-    <View pointerEvents="box-none" style={{ position: "absolute", left: 16, right: 16, bottom: 90 + ins.bottom, alignItems: "center", zIndex: 30 }}>
+    <View pointerEvents="box-none" style={{ position: "absolute", left: 16, right: 16, bottom: 90 + ins.bottom, alignItems: "center", zIndex: 400 }}>
       <Animated.View key={ts.id} entering={FadeInDown.duration(200)} exiting={FadeOut.duration(150)} accessibilityRole="alert" style={{ backgroundColor: t.ink, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10, flexDirection: "row", gap: 14, alignItems: "center", boxShadow: "0px 3px 0px rgba(0,0,0,.25)" }}>
         <Txt size={14} color={t.bg} style={{ flexShrink: 1 }}>{ts.msg}</Txt>
         {ts.undo ? (

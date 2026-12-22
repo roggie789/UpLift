@@ -41,12 +41,13 @@ export function scrollGrids() {
 }
 
 /* ---------- habitWin: tick reward in the habit's colour ---------- */
-export function habitWin(b: { getBoundingClientRect: () => Rect }, xp: number, color?: string) {
+export function habitWin(_b: { getBoundingClientRect: () => Rect }, xp: number, color?: string) {
   const c = color || "#2F9E6B";
-  const r = b.getBoundingClientRect();
+  const win = Dimensions.get("window");
+  const cx = win.width / 2,
+    cy = win.height / 2;
+  const r = { left: cx, top: cy, width: 0, height: 0 };
   waveAt(r, c);
-  const cx = r.left + r.width / 2,
-    cy = r.top + r.height / 2;
   const gold = T().goldB || "#E0AE2E";
   const title = xp === 0 ? "Done" : `+${xp} XP`;
   const sub = xp === 0 ? `Daily XP max (${HAB_XP_CAP})` : `+${coinTxt(GRIT.tick)}`;
@@ -56,10 +57,10 @@ export function habitWin(b: { getBoundingClientRect: () => Rect }, xp: number, c
 }
 
 /** After render: float XP near the check that was just ticked (S.pop path when reduceFX). */
-export function popHabitFx(b: { getBoundingClientRect: () => Rect }, pop: { xp: number }) {
-  const r = b.getBoundingClientRect();
+export function popHabitFx(_b: { getBoundingClientRect: () => Rect }, pop: { xp: number }) {
+  const win = Dimensions.get("window");
   const text = pop.xp === 0 ? `Daily habit XP max (${HAB_XP_CAP})` : `+${pop.xp} XP · +${coinTxt(GRIT.tick)}`;
-  floatAt({ left: Math.max(8, r.left - 90), top: r.top - 6, width: 0, height: 0 }, text);
+  floatAt({ left: win.width / 2 - 40, top: win.height / 2, width: 0, height: 0 }, text);
 }
 
 /* ---------- playDayWin: green confetti from the trophy marker ---------- */

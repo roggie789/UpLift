@@ -2,7 +2,7 @@
 import { registerHandler } from "../../core/actions";
 import { registerOverlay, registerModalCheck, registerBack } from "../../app/registry";
 import { S, G, render } from "../../core/state";
-import { gymAction } from "../../logic/workout";
+import { dismissSetWin, gymAction } from "../../logic/workout";
 import { SetWinOverlay, ExWinOverlay, CompleteOverlay, StrengthFullOverlay } from "../workout/fx";
 
 export function registerGym() {
@@ -23,6 +23,10 @@ export function registerGym() {
     }
     if (S.gExWin && S.gExWin._close) {
       S.gExWin._close();
+      return true;
+    }
+    if (S.gSetWin) {
+      dismissSetWin();
       return true;
     }
     if (S.gDone) {

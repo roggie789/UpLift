@@ -10,6 +10,7 @@ import { Icon } from "../../ui/Icon";
 import { Btn } from "../../ui/Btn";
 import { PrimaryBtn, GhostBtn, SecHead, Hint, Menu, Empty, Seg } from "../../ui/kit";
 import { useT } from "../../theme/theme";
+import { revealFocusedInput } from "../../ui/keyboard";
 import { mix } from "../../theme/color";
 import { SvgXml } from "react-native-svg";
 import {
@@ -20,11 +21,9 @@ import {
   clanHistData,
   clanLevel,
   clanStreak,
-  FRIENDS,
-  FR_RANK,
+  friendsList,
   CLAN_COLS,
   CLAN_MAX,
-  CLAN,
   fmtKgShort,
   KU,
   unitTxt,
@@ -43,8 +42,6 @@ function ClanHead({ title, back = "home", right }: { title: string; back?: strin
 export function ClanSetupPage() {
   useApp();
   const t = useT();
-  const P = S.profile || {},
-    inv = !P.clanInvNo;
   const demo = clanRingSVG([
     { color: "#E8572A", goal: 3, done: 2 },
     { color: "#3B7BD8", goal: 3, done: 3 },
@@ -64,27 +61,6 @@ export function ClanSetupPage() {
         <PrimaryBtn a="g-clannew" icon="plus" label="Create a clan" style={{ width: "100%", height: 48, justifyContent: "center" } as any} />
         <GhostBtn a="g-clanjoin" label="Join with a code" style={{ width: "100%", height: 48, justifyContent: "center" } as any} />
       </View>
-      {inv ? (
-        <>
-          <SecHead title="Clan invites" />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 16, backgroundColor: t.surface, borderWidth: 1.5, borderColor: t.line, borderLeftWidth: 5, borderLeftColor: "#3B7BD8" }}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: "#3B7BD8", alignItems: "center", justifyContent: "center" }}>
-              <Txt w={900} size={18} color="#fff">J</Txt>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Txt w={900} size={15.5}>Iron Pact</Txt>
-              <Txt w={750} size={12} color={t.muted}>Jack invited you · 4 members</Txt>
-            </View>
-            <Btn a="g-clandec" accessibilityLabel="Decline" style={{ width: 38, height: 38, borderRadius: 12, borderWidth: 1.5, borderColor: t.line, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="x" size={19} color={t.muted} />
-            </Btn>
-            <Btn a="g-clanacc" accessibilityLabel="Join" style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: "#2F9E6B", alignItems: "center", justifyContent: "center" }}>
-              <Icon name="check" size={19} color="#fff" />
-            </Btn>
-          </View>
-        </>
-      ) : null}
-      <Hint>Invites and friends are demo data.</Hint>
     </Page>
   );
 }
@@ -107,6 +83,7 @@ export function ClanCreatePage() {
           placeholder="e.g. Iron Pact"
           placeholderTextColor={t.faint}
           maxLength={20}
+          onFocus={() => revealFocusedInput()}
           style={{ height: 46, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1.5, borderColor: t.line, backgroundColor: t.surface, color: t.ink, fontSize: 16, fontWeight: "700" }}
         />
         <Txt w={900} size={12} caps ls={1} color={t.muted} style={{ marginTop: 8 }}>Your colour</Txt>
@@ -122,23 +99,23 @@ export function ClanCreatePage() {
           <Txt w={900} size={12} color={t.ink}>{`${C.inv.length + 1}/${CLAN_MAX}`}</Txt>
         </View>
         <View style={{ gap: 8 }}>
-          {FRIENDS.map((f) => {
+          {friendsList().length ? friendsList().map((f: any) => {
             const on = C.inv.includes(f.id);
             return (
               <Btn key={f.id} a="g-ccinv" v={f.id} style={{ flexDirection: "row", alignItems: "center", gap: 11, padding: 10, borderRadius: 16, backgroundColor: on ? mix(f.color, 12, t.surface) : t.surface, borderWidth: 1.5, borderColor: on ? mix(f.color, 50, t.line) : t.line, borderLeftWidth: 5, borderLeftColor: f.color }}>
                 <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: f.color, alignItems: "center", justifyContent: "center" }}>
-                  <Txt w={900} size={18} color="#fff">{f.name[0]}</Txt>
+                  <Txt w={900} size={18} color="#fff">{(f.name || "?")[0]}</Txt>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Txt w={900} size={15.5}>{f.name}</Txt>
-                  <Txt w={750} size={12} color={t.muted}>{`Level ${f.level} · ${FR_RANK[f.id]}`}</Txt>
+                  <Txt w={750} size={12} color={t.muted}>{`Level ${f.level}${f.rank ? ` · ${f.rank}` : ""}`}</Txt>
                 </View>
                 <View style={{ width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: on ? "transparent" : t.line, backgroundColor: on ? f.color : "transparent" }}>
                   <Icon name={on ? "check" : "plus"} size={17} color={on ? "#fff" : t.muted} />
                 </View>
               </Btn>
             );
-          })}
+          }) : <Empty>Add friends first, then you can invite them.</Empty>}
         </View>
         <Hint>Friends join when they accept. Only members who've joined count towards the ring. You can invite more later, or share the clan code.</Hint>
         <PrimaryBtn a="g-cccreate" label="Create clan" style={{ height: 52, justifyContent: "center", marginTop: 6 } as any} />
@@ -250,7 +227,7 @@ export function ClanPage() {
     const ok = m.done >= m.goal;
     const W = m.me
       ? statsFor(wList().filter((w: any) => keyOf(new Date(w.end)) >= weekKey()))
-      : { vol: m.done * CLAN.per[m.id].vol, reps: m.done * CLAN.per[m.id].reps };
+      : { vol: m.vol || 0, reps: m.reps || 0 };
     return (
       <View key={m.id} style={{ borderRadius: 16, backgroundColor: t.surface, borderWidth: 1.5, borderColor: ok ? mix("#2F9E6B", 40, t.line) : t.line, borderLeftWidth: 5, borderLeftColor: m.color, overflow: "hidden" }}>
         <Btn
@@ -342,23 +319,22 @@ export function ClanPage() {
       <View style={{ gap: 8 }}>
         {M.map(row)}
         {(CL.invited || []).map((id: string) => {
-          const f = FRIENDS.find((x) => x.id === id);
+          const f = friendsList().find((x: any) => x.id === id);
           if (!f) return null;
           return (
             <Btn key={id} a="g-pendacc" v={id} style={{ flexDirection: "row", alignItems: "center", gap: 11, padding: 12, borderRadius: 16, opacity: 0.6, backgroundColor: t.surface, borderWidth: 1.5, borderStyle: "dashed", borderColor: t.line, borderLeftWidth: 5, borderLeftColor: f.color }}>
               <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: f.color, alignItems: "center", justifyContent: "center" }}>
-                <Txt w={900} size={18} color="#fff">{f.name[0]}</Txt>
+                <Txt w={900} size={18} color="#fff">{(f.name || "?")[0]}</Txt>
               </View>
               <View style={{ flex: 1 }}>
                 <Txt w={900} size={15.5}>{f.name}</Txt>
-                <Txt w={750} size={11.5} color={t.muted}>Invited · waiting to accept (demo: tap to accept)</Txt>
+                <Txt w={750} size={11.5} color={t.muted}>Invited · waiting to accept</Txt>
               </View>
             </Btn>
           );
         })}
       </View>
       <ClanMonthCard M={M} />
-      <Hint>Friends and their numbers are demo data for testing the layout.</Hint>
     </Page>
   );
 }
@@ -416,12 +392,21 @@ export function ClanHistPage() {
 export function FriendPage() {
   useApp();
   const t = useT();
-  const f = FRIENDS.find((x) => x.id === S.gFriend) || FRIENDS[0];
+  const f = friendsList().find((x: any) => x.id === S.gFriend);
   const head = S.frBack ? (
-    <SubHead title={f.name} back="section" backV="friends" />
+    <SubHead title={f ? f.name : "Friend"} back="section" backV="friends" />
   ) : (
-    <ClanHead title={f.name} back="clan" />
+    <ClanHead title={f ? f.name : "Friend"} back="clan" />
   );
+
+  if (!f) {
+    return (
+      <Page>
+        {head}
+        <Empty>This friend isn't available.</Empty>
+      </Page>
+    );
+  }
 
   return (
     <Page>
@@ -458,7 +443,7 @@ export function FriendPage() {
       </View>
       <SecHead title="Best lifts" />
       <Menu>
-        {f.best.map((b: any, i: number) => (
+        {(f.best || []).map((b: any, i: number) => (
           <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
             <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: t.surface2 }}>
               <Icon name="trophy" size={18} color={t.ink} />
@@ -470,7 +455,7 @@ export function FriendPage() {
       </Menu>
       <SecHead title="Recent workouts" />
       <Menu>
-        {f.recent.map((r: any, i: number) => {
+        {(f.recent || []).map((r: any, i: number) => {
           const c = (PPL[r[3]] || {}).c || t.accent;
           return (
             <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>

@@ -4,7 +4,8 @@ import { S, G, render } from "../core";
 import { keyOf, today, addDays, parse, MON, MONTHS, DAYS } from "../core/dates";
 import { weekKey, uid, coinTxt, esc } from "../core/util";
 import { UF, KU, unitTxt, reduceFX } from "../core/settings";
-import { saveLocal, newId } from "../core/storage";
+import { saveLocal, newId, syncAfterAuth } from "../core/storage";
+import { signInEmail, signUpEmail, resetPassword, rememberMeOn, setRememberMe } from "../core/auth";
 import { toast } from "../core/toast";
 import { floatAt } from "../core/fx";
 import { COLORS } from "../ui/iconData";
@@ -74,12 +75,7 @@ function monOf(d: Date) {
 }
 
 /* ================= CLAN (demo) ================= */
-export const FRIENDS: any[] = [
-  { id: "jack", name: "Jack", color: "#3B7BD8", level: 14, title: "Committed", tier: "Silver", streak: 9, sessions: 5, dmg: 38400, prs: 3, total: 63, best: [["Bench Press", "110 kg × 3"], ["Deadlift", "180 kg × 2"], ["Squat", "140 kg × 5"]], recent: [["Push", "Mon", 212, "push"], ["Legs", "Wed", 188, "legs"], ["Pull", "Fri", 240, "pull"]], badges: 6 },
-  { id: "ed", name: "Ed", color: "#2F9E6B", level: 9, title: "Hustler", tier: "Silver", streak: 4, sessions: 3, dmg: 21600, prs: 1, total: 31, best: [["Bench Press", "90 kg × 5"], ["Deadlift", "150 kg × 3"], ["Squat", "120 kg × 4"]], recent: [["Pull", "Tue", 150, "pull"], ["Push", "Thu", 131, "push"], ["Legs", "Sat", 129, "legs"]], badges: 4 },
-  { id: "jamie", name: "Jamie", color: "#D99A2B", level: 11, title: "Committed", tier: "Silver", streak: 6, sessions: 4, dmg: 29700, prs: 2, total: 47, best: [["Bench Press", "100 kg × 4"], ["Deadlift", "170 kg × 3"], ["Squat", "135 kg × 5"]], recent: [["Push", "Mon", 176, "push"], ["Pull", "Wed", 164, "pull"], ["Legs", "Fri", 198, "legs"]], badges: 5 },
-  { id: "james", name: "James", color: "#D2528A", level: 21, title: "Machine", tier: "Gold", streak: 15, sessions: 6, dmg: 52800, prs: 4, total: 118, best: [["Bench Press", "130 kg × 2"], ["Deadlift", "210 kg × 1"], ["Squat", "170 kg × 3"]], recent: [["Legs", "Mon", 260, "legs"], ["Push", "Tue", 201, "push"], ["Pull", "Thu", 233, "pull"]], badges: 8 },
-];
+export const FRIENDS: any[] = [];
 export const BOSS = { name: "The Iron Golem", hp: 250000 };
 
 export function myGymWeek() {
@@ -169,6 +165,9 @@ export function obStart(replay?: boolean) {
     customDraft: "",
     email: "",
     pw: "",
+    remember: rememberMeOn(),
+    busy: false,
+    err: "",
   };
   render();
 }
@@ -182,25 +181,34 @@ export function obClick(a: string, v?: string) {
   const O = S.ob;
   if (!O) return;
   const order: any[] = [0, "signup", "setup1", "setup2", "setup3", "setup4", "done"];
-  if (a === "go") O.step = v;
+  if (a === "go") {
+    O.step = v;
+    if (v === "login" || v === "signup") {
+      O.email = "";
+      O.pw = "";
+      O.err = "";
+      O.busy = false;
+    }
+  }
   else if (a === "back") {
-    if (O.replay && O.step === "setup1") {
-      S.ob = null;
-      render();
+    if (O.busy) return;
+    const setup = ["setup1", "setup2", "setup3", "setup4", "done"];
+    const si = setup.indexOf(O.step);
+    if (si > 0) O.step = setup[si - 1];
+    else if (si === 0) {
+      if (O.replay) {
+        S.ob = null;
+        render();
+        return;
+      }
+      /* Account is already created — stay on the first setup page. */
       return;
-    }
-    O.step = O.step === "login" ? 0 : order[Math.max(0, order.indexOf(O.step) - 1)];
+    } else O.step = O.step === "login" || O.step === "signup" ? 0 : order[Math.max(0, order.indexOf(O.step) - 1)];
   } else if (a === "auth") {
-    if (O.step === "login") {
-      S.profile = { ...S.profile, onboarded: true };
-      persistProfile();
-      S.ob = null;
-      render();
-      toast("Logged in (demo)");
-      return;
-    }
-    O.step = "setup1";
-  } else if (a === "col") O.color = v;
+    void submitAuth(O, v);
+    return;
+  } else if (a === "remember") O.remember = !O.remember;
+  else if (a === "col") O.color = v;
   else if (a === "sex") O.sex = v;
   else if (a === "goal") O.goal = Math.max(1, Math.min(7, O.goal + +v!));
   else if (a === "hab") {
@@ -228,10 +236,109 @@ export function obClick(a: string, v?: string) {
     obFinish(v === "tour");
     return;
   } else if (a === "noop") {
-    toast("Password reset (demo)");
+    void sendReset(O);
     return;
   }
   render();
+}
+
+function authFail(O: any, msg: string) {
+  if (S.ob) {
+    S.ob.err = msg;
+    S.ob.busy = false;
+  } else if (O) {
+    O.err = msg;
+    O.busy = false;
+  }
+  toast(msg);
+  render();
+}
+
+async function sendReset(O: any) {
+  const cur = S.ob || O;
+  if (!cur || cur.busy) return;
+  const email = String(cur.email || "").trim();
+  if (!email) {
+    authFail(cur, "Enter your email first");
+    return;
+  }
+  cur.busy = "reset";
+  cur.err = "";
+  render();
+  try {
+    await resetPassword(email);
+  } catch (e: any) {
+    authFail(cur, e?.message || "Couldn't send reset email");
+    return;
+  }
+  if (S.ob) S.ob.busy = false;
+  render();
+}
+
+async function submitAuth(_O: any, v?: string) {
+  const O = S.ob;
+  if (!O || O.busy) return;
+  if (v !== "email") {
+    authFail(O, "Apple and Google sign-in aren't connected yet. Use email.");
+    return;
+  }
+  const email = String(O.email || "").trim();
+  const pw = String(O.pw || "");
+  if (!email || !pw) {
+    authFail(O, "Enter email and password");
+    return;
+  }
+  if (O.step === "signup" && pw.length < 8) {
+    authFail(O, "Password must be at least 8 characters");
+    return;
+  }
+  O.busy = O.step === "signup" ? "signup" : "login";
+  O.err = "";
+  render();
+  try {
+    if (O.step === "login") {
+      await signInEmail(email, pw);
+      setRememberMe(!!O.remember);
+      if (S.ob) S.ob.pw = "";
+      await syncAfterAuth();
+      if (!S.profile?.onboarded) {
+        if (S.ob) {
+          S.ob.step = "setup1";
+          S.ob.busy = false;
+        }
+        render();
+        toast("Logged in");
+        return;
+      }
+      S.ob = null;
+      render();
+      toast("Logged in");
+      return;
+    }
+    const res = await signUpEmail(email, pw);
+    if (!res.session) {
+      if (S.ob) {
+        S.ob.email = "";
+        S.ob.pw = "";
+        S.ob.step = "login";
+        S.ob.busy = false;
+        S.ob.err = "";
+      }
+      render();
+      toast("Check your email to confirm the account, then log in.");
+      return;
+    }
+    if (S.ob) S.ob.pw = "";
+    setRememberMe(true);
+    await syncAfterAuth({ fresh: true });
+    if (S.ob) {
+      S.ob.step = "setup1";
+      S.ob.busy = false;
+    }
+    render();
+  } catch (e: any) {
+    authFail(O, e?.message || (O.step === "signup" ? "Couldn't create account" : "Couldn't sign in"));
+  }
 }
 
 export function obFinish(tour?: boolean) {
@@ -270,6 +377,10 @@ export function obFinish(tour?: boolean) {
 export function obChk() {
   try {
     if (!S || !S.profile) return setTimeout(obChk, 600);
+    if (S.mode === "auth") {
+      obStart();
+      return;
+    }
     if (!S.profile.onboarded && !wList().length && !Object.values(S.habits || {}).some((h: any) => !h.deleted && !h.example)) obStart();
   } catch {
     setTimeout(obChk, 800);
@@ -302,16 +413,47 @@ export const TOURS: Record<string, [string, string, string][]> = {
     [".gtile[data-v=templates]", "Templates", "Save your routines and start them in one tap. Any finished workout can be saved as a template."],
     [".gtile.clan", "Clan", "Train with friends. Everyone owns a slice of the clan ring, and it only closes when everyone hits their weekly goal."],
     [".gtile[data-v=stats]", "Stats", "PRs, achievements, your strength badge, gym ring history and every number you've logged."],
-    [".gtrain", "Training grid", "Every day you trained, coloured by push, pull or legs. Tap today or a later day to plan a session."],
+    [".gtrain", "Training grid", "Every day you trained, coloured by the template you used. Tap today or a later day to plan a session."],
     [".gh-head", "Workout history", "Every session, week by week. Tap one to see the sets, edit it or save it as a template."],
   ],
 };
 
 /** Optional layout rects keyed by tour selector (screens can register via tourAnchor). */
-export const tourAnchors: Record<string, { left: number; top: number; width: number; height: number }> = {};
-export function tourAnchor(sel: string, rect: { left: number; top: number; width: number; height: number } | null) {
-  if (!rect) delete tourAnchors[sel];
-  else tourAnchors[sel] = rect;
+export type TourRect = { left: number; top: number; width: number; height: number; radius?: number };
+export const tourAnchors: Record<string, TourRect> = {};
+const tourAnchorSubs = new Set<() => void>();
+export function onTourAnchor(fn: () => void) {
+  tourAnchorSubs.add(fn);
+  return () => {
+    tourAnchorSubs.delete(fn);
+  };
+}
+function pingTourAnchors() {
+  tourAnchorSubs.forEach((f) => {
+    try {
+      f();
+    } catch (_) {}
+  });
+}
+export function tourAnchor(sel: string, rect: TourRect | null) {
+  const prev = tourAnchors[sel];
+  if (!rect) {
+    if (!prev) return;
+    delete tourAnchors[sel];
+    pingTourAnchors();
+    return;
+  }
+  if (
+    prev &&
+    Math.abs(prev.left - rect.left) < 1 &&
+    Math.abs(prev.top - rect.top) < 1 &&
+    Math.abs(prev.width - rect.width) < 1 &&
+    Math.abs(prev.height - rect.height) < 1 &&
+    (prev.radius || 0) === (rect.radius || 0)
+  )
+    return;
+  tourAnchors[sel] = rect;
+  pingTourAnchors();
 }
 
 export function tourStart(name: string) {
@@ -325,7 +467,10 @@ export function tourStart(name: string) {
 
 export function tourAdvance(a: string) {
   if (!S.tour) return;
-  if (a === "next" && S.tour.i < S.tour.L.length - 1) {
+  if (a === "back" && S.tour.i > 0) {
+    S.tour.i--;
+    render();
+  } else if (a === "next" && S.tour.i < S.tour.L.length - 1) {
     S.tour.i++;
     render();
   } else {
@@ -359,17 +504,12 @@ export const GUIDE = () => {
 };
 
 /* ===== Friends + Clan set-up ===== */
-export const FR_RANK: Record<string, string> = { jack: "Silver III", ed: "Silver I", jamie: "Silver II", james: "Gold II" };
-export const SAM = { id: "sam", name: "Sam", color: "#2EB5A6", level: 6, title: "Grinder", tier: "Bronze", rank: "Bronze III", streak: 2 };
 export const CLAN_MAX = 8;
 export const myClan = () => (S.profile || {}).clan || null;
-export const frCode = () => {
-  const n = ((S.profile && S.profile.name && S.profile.name !== "You" ? S.profile.name : "PLAYER") as string).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 6) || "PLAYER";
-  return n + "#" + 4821;
-};
+export const frCode = () => (S.profile && S.profile.frCode) || "";
 export function friendsList() {
   const P = S.profile || {};
-  return [...FRIENDS.map((f) => ({ ...f, rank: FR_RANK[f.id] })), ...(P.samOk ? [SAM] : [])];
+  return Array.isArray(P.friends) ? P.friends : [];
 }
 export const rankByName = (n: string) => MRANKS.find((r: any) => r.name === n) || MRANKS[0];
 
@@ -466,17 +606,18 @@ export function clanMe() {
 
 export function clanMembers() {
   const C = myClan(),
-    ids = C ? (C.demo ? FRIENDS.map((f) => f.id) : C.members || []) : [];
+    ids = C ? C.members || [] : [],
+    F = friendsList();
   return [
     clanMe(),
-    ...FRIENDS.filter((f) => ids.includes(f.id)).map((f) => ({
+    ...F.filter((f: any) => ids.includes(f.id)).map((f: any) => ({
       id: f.id,
       name: f.name,
       color: f.color,
-      goal: CLAN.goals[f.id],
-      done: CLAN.done[f.id],
-      prs: CLAN.prs[f.id],
-      gold: CLAN.gold[f.id],
+      goal: f.goal || 3,
+      done: f.done || 0,
+      prs: f.prs || 0,
+      gold: f.gold || 0,
       f,
     })),
   ];
@@ -609,12 +750,13 @@ export function clanMeWeek(days: string[]) {
 export function clanSnapWeek(C: any, wk: string) {
   const days = [...Array(7)].map((_, i) => keyOf(addDays(parse(wk), i))),
     me = clanMe(),
-    ids = C.demo ? FRIENDS.map((f) => f.id) : C.members || [];
+    ids = C.members || [],
+    F = friendsList();
   const M = [
     { id: "me", name: me.name, color: me.color, goal: me.goal, ...clanMeWeek(days) },
     ...ids
       .map((id: string) => {
-        const f = FRIENDS.find((x) => x.id === id);
+        const f = F.find((x: any) => x.id === id);
         return f ? { id, name: f.name, color: f.color, ...clanDemoWeek(id, wk) } : null;
       })
       .filter(Boolean),
@@ -630,16 +772,17 @@ export function clanSnapMonth(C: any, mk: string) {
   const wks: string[] = [];
   for (let d = monOf(new Date(y, mo, 1)); d <= last; d = addDays(d, 7)) if (d.getMonth() === mo) wks.push(keyOf(d));
   const me = clanMe(),
-    ids = C.demo ? FRIENDS.map((f) => f.id) : C.members || [],
+    ids = C.members || [],
+    F = friendsList(),
     sc = days.length / 7;
   const M = [
     { id: "me", name: me.name, color: me.color, goal: Math.max(1, Math.round(me.goal * sc)), ...clanMeWeek(days) },
     ...ids
       .map((id: string) => {
-        const f = FRIENDS.find((x) => x.id === id);
+        const f = F.find((x: any) => x.id === id);
         if (!f) return null;
         const W = wks.map((w) => clanDemoWeek(id, w));
-        return { id, name: f.name, color: f.color, goal: Math.max(1, Math.round((CLAN.goals[id] || 3) * sc)), done: W.reduce((a, x) => a + x.done, 0), gold: W.reduce((a, x) => a + x.gold, 0) };
+        return { id, name: f.name, color: f.color, goal: Math.max(1, Math.round((f.goal || 3) * sc)), done: W.reduce((a, x) => a + x.done, 0), gold: W.reduce((a, x) => a + x.gold, 0) };
       })
       .filter(Boolean),
   ];
@@ -957,6 +1100,7 @@ export function homeAction(a: string, b: Btn): boolean {
       S.previewSkin = null;
       if (was) S.section = "shop";
       S.grit = { ...S.grit, spent: (S.grit.spent || 0) + (s.price || 0), owned: [...(S.grit.owned || []), v], skin: v };
+      S.profile = { ...S.profile, skinChosen: true };
       persistGrit();
       if (was) {
         render();
@@ -971,7 +1115,10 @@ export function homeAction(a: string, b: Btn): boolean {
       return true;
     case "h-shopmode": {
       const cur = curSkin();
-      if (cur === "default" || cur === "dark") S.grit = { ...S.grit, bg: v, skin: v === "dark" ? "dark" : "default" };
+      if (cur === "default" || cur === "dark") {
+        S.grit = { ...S.grit, bg: v, skin: v === "dark" ? "dark" : "default" };
+        S.profile = { ...S.profile, skinChosen: true };
+      }
       else S.grit = { ...S.grit, bg: v, bgBy: { ...(S.grit.bgBy || {}), [cur]: v } };
       persistGrit();
       render();
@@ -994,6 +1141,7 @@ export function homeAction(a: string, b: Btn): boolean {
       if (was && S.pvBg && skFlip(v!)) S.grit = { ...S.grit, bgBy: { ...(S.grit.bgBy || {}), [v!]: S.pvBg } };
       S.previewSkin = null;
       S.grit = { ...S.grit, skin: v };
+      S.profile = { ...S.profile, skinChosen: true };
       if (was) S.section = "shop";
       persistGrit();
       if (was) pvBackScroll();

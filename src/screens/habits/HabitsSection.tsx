@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, runOnJS } from "react-native-reanimated";
 import { Page, usePage } from "../../app/Page";
+import { Dimensions } from "react-native";
 import { S, useApp } from "../../core/state";
 import { today, keyOf } from "../../core/dates";
 import { buzz } from "../../core/haptics";
@@ -27,12 +28,17 @@ import {
 import { HabitCard, MasteredCard, ReorderRow, ArchCard, DelCard } from "./cards";
 import { TodayCard } from "./TodayCard";
 import { habitWin, popHabitFx, scrollGrids, flashHabit } from "./fx";
+import { TourSpot } from "../../ui/tourSpot";
 
 function HabitActs() {
   return (
     <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
-      <IconBtn icon="settings-2" a="screen" v="settings" label="Settings" />
-      <PrimaryBtn a="add" icon="plus" label="Add habit" />
+      <TourSpot sel=".hb-acts .icon-btn" radius={12}>
+        <IconBtn icon="settings-2" a="screen" v="settings" label="Settings" />
+      </TourSpot>
+      <TourSpot sel=".hb-acts .btn-primary" radius={12}>
+        <PrimaryBtn a="add" icon="plus" accessibilityLabel="Add habit" style={{ width: 40, paddingHorizontal: 0 }} />
+      </TourSpot>
     </View>
   );
 }
@@ -42,8 +48,8 @@ function HabitList({ act, st, tk }: { act: any[]; st: Record<string, any>; tk: s
   const ids = act.map((h) => h.id);
   return (
     <View style={{ gap: 10 }}>
-      {act.map((h) => (
-        <DraggableHabit key={h.id} h={h} s={st[h.id]} tk={tk} ids={ids} ghost={ghost} />
+      {act.map((h, i) => (
+        <DraggableHabit key={h.id} h={h} s={st[h.id]} tk={tk} ids={ids} ghost={ghost} tourFirst={i === 0} />
       ))}
     </View>
   );
@@ -57,7 +63,7 @@ function applyReorder(ids: string[], from: number, to: number) {
   orderAll(next);
 }
 
-function DraggableHabit({ h, s, tk, ids, ghost }: { h: any; s: any; tk: string; ids: string[]; ghost: boolean }) {
+function DraggableHabit({ h, s, tk, ids, ghost, tourFirst }: { h: any; s: any; tk: string; ids: string[]; ghost: boolean; tourFirst?: boolean }) {
   const ty = useSharedValue(0);
   const activeDrag = useSharedValue(0);
   // Primitives only in gesture callbacks — never capture `S` or habit objects (Reanimated freezes them).
@@ -92,7 +98,7 @@ function DraggableHabit({ h, s, tk, ids, ghost }: { h: any; s: any; tk: string; 
     zIndex: activeDrag.value ? 5 : 0,
   }));
 
-  const body = S.view === "total" && s.mastered ? <MasteredCard h={h} s={s} tk={tk} /> : <HabitCard h={h} s={s} tk={tk} />;
+  const body = S.view === "total" && s.mastered ? <MasteredCard h={h} s={s} tk={tk} tourFirst={tourFirst} /> : <HabitCard h={h} s={s} tk={tk} tourFirst={tourFirst} />;
 
   if (ghost) return body;
   return (
@@ -126,7 +132,8 @@ export function HabitsSection() {
     if (S.pop) {
       const pop = S.pop;
       S.pop = null;
-      const rect = { left: 0, top: 120, width: 46, height: 46 };
+      const win = Dimensions.get("window");
+      const rect = { left: win.width / 2 - 23, top: win.height / 2 - 23, width: 46, height: 46 };
       const fake = { getBoundingClientRect: () => rect };
       if (!reduceFX()) habitWin(fake, pop.xp, S.habits[pop.id]?.color);
       else popHabitFx(fake, pop);
@@ -214,9 +221,10 @@ export function HabitsSection() {
   /* main */
   return (
     <Page>
-      {/* Settings + Add habit always in the masthead action row (above the title). */}
-      <BigHead title="Habits" actions={<HabitActs />} />
-      <TodayCard act={act} done={done} />
+      <BigHead title="Habits" />
+      <TourSpot sel=".today-card" radius={12}>
+        <TodayCard act={act} done={done} />
+      </TourSpot>
 
       {examples ? (
         <View
@@ -246,24 +254,32 @@ export function HabitsSection() {
       {!S.loaded ? (
         <Empty>Loading your habits…</Empty>
       ) : !act.length ? (
-        <Empty>
-          <Txt color={t.muted} center>
-            No habits yet. Add the first thing you want to do every day.
-          </Txt>
-          <PrimaryBtn a="add" icon="plus" label="Add habit" />
-        </Empty>
+        <>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
+            <HabitActs />
+          </View>
+          <Empty>
+            <Txt color={t.muted} center>
+              No habits yet. Add the first thing you want to do every day.
+            </Txt>
+            <PrimaryBtn a="add" icon="plus" label="Add habit" />
+          </Empty>
+        </>
       ) : (
         <>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-            <Seg
-              a="view"
-              value={S.view}
-              options={[
-                ["total", "Total"],
-                ["week", "Past 7"],
-                ["month", "Month"],
-              ]}
-            />
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <TourSpot sel=".bar .seg" radius={12} style={{ flexShrink: 1, minWidth: 0 }}>
+              <Seg
+                a="view"
+                value={S.view}
+                options={[
+                  ["total", "Total"],
+                  ["week", "Past 7"],
+                  ["month", "Month"],
+                ]}
+              />
+            </TourSpot>
+            <HabitActs />
           </View>
           {S.view === "month" ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 4, justifyContent: "center" }}>

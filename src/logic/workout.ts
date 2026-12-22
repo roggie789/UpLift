@@ -21,11 +21,11 @@ import {
   saveActive, persistWorkout, persistTemplate, persistBW, persistPlan, removeTemplate, gid,
 } from "./gym";
 import {
-  isAutoBlank, ensureTrailing, dayColor, tplColor, planFor, PPL, PPL_OF, pplType,
+  isAutoBlank, ensureTrailing, dayColor, tplColor, planFor, PPL, PPL_OF, pplType, trainColor, recentTrainTemplates,
   strengthScore, strTier, gritLayer,
 } from "./gymStats";
 import {
-  FRIENDS, CLAN_MAX, myClan, clanHistData, chestFor, CHEST, ccSync, CLAN_STATS, fmtKgShort,
+  friendsList, CLAN_MAX, myClan, clanHistData, chestFor, CHEST, ccSync, CLAN_STATS, fmtKgShort,
 } from "./meta";
 import * as homeMod from "./home";
 const home: any = homeMod;
@@ -43,17 +43,29 @@ export function celebrateSet(xi: number, si: number, info: any) {
   });
 }
 
-/** Set done: quick non-blocking reward. Rays + XP roll + chip + confetti, ~1.5 s. */
+let setWinCf: { fade: () => void } | null = null;
+
+/** Close the set reward. Stays up until the user taps. */
+export function dismissSetWin() {
+  if (!S.gSetWin) return;
+  setWinCf?.fade();
+  setWinCf = null;
+  S.gSetWin = null;
+  render();
+}
+
+/** Set done: rays + XP roll + chip + confetti. Stays until the user taps. */
 export function setWin(info: any) {
   if (reduceFX()) return;
   themePal();
-  const life = info.pr ? 2300 : 1500;
-  S.gSetWin = { info, t0: Date.now(), life };
+  setWinCf?.fade();
+  S.gSetWin = { info, t0: Date.now() };
   render();
   const cf = confettiField();
+  setWinCf = cf;
   const W = Dimensions.get("window").width,
     H = Dimensions.get("window").height;
-  setTimeout(() => cf.shoot(W / 2, H * 0.42, 0, Math.PI * 2, info.pr ? 110 : 60, info.pr ? 14 : 11), 120);
+  setTimeout(() => cf.shoot(W / 2, H * 0.5, 0, Math.PI * 2, info.pr ? 110 : 60, info.pr ? 14 : 11), 120);
   if (info.pr) {
     chime(true);
     setTimeout(() => {
@@ -61,11 +73,6 @@ export function setWin(info: any) {
       cf.shoot(W + 10, H + 10, -Math.PI + Math.PI / 3.2, 0.5, 60, 22);
     }, 250);
   }
-  setTimeout(() => {
-    cf.fade();
-    S.gSetWin = null;
-    render();
-  }, life);
 }
 
 export function celebrateExercise(xi: number, info: any, done: () => void) {
@@ -108,7 +115,6 @@ export function celebrateExercise(xi: number, info: any, done: () => void) {
     cf.shoot(W * 0.2, -20, Math.PI / 2, 0.8, 40, 6);
     cf.shoot(W * 0.8, -20, Math.PI / 2, 0.8, 40, 6);
   }, 900);
-  setTimeout(close, info.pr ? 4200 : 3400);
 }
 
 /* ===== Gym gamified helpers (training grid lives here for GYM-PAGES to import) ===== */
@@ -847,7 +853,7 @@ export function gymAction(a: string, b: any, _ev?: any): boolean {
       renderModal();
       return true;
     case "g-clanacc":
-      S.profile = { ...S.profile, clan: { name: "Iron Pact", demo: true, leader: false, code: "IRON-482", members: FRIENDS.map((f: any) => f.id), invited: [] } };
+      S.profile = { ...S.profile, clan: { name: "Iron Pact", demo: true, leader: false, code: "IRON-482", members: [], invited: [] } };
       persistProfile();
       render();
       toast("You joined Iron Pact");
@@ -865,7 +871,7 @@ export function gymAction(a: string, b: any, _ev?: any): boolean {
       S.profile = { ...S.profile, clan: { ...C } };
       persistProfile();
       render();
-      const f = FRIENDS.find((x: any) => x.id === v);
+      const f = friendsList().find((x: any) => x.id === v);
       toast(`${f ? f.name : "They"} joined`);
       return true;
     }
@@ -882,7 +888,7 @@ export function gymAction(a: string, b: any, _ev?: any): boolean {
       renderModal();
       return true;
     case "g-nudge": {
-      const f = FRIENDS.find((x: any) => x.id === v);
+      const f = friendsList().find((x: any) => x.id === v);
       toast(`Nudge sent to ${f ? f.name : "them"} 💪`);
       return true;
     }
@@ -1040,9 +1046,10 @@ export function gymAction(a: string, b: any, _ev?: any): boolean {
       return true;
     }
     case "g-add-set": {
-      const x = g.active.exercises[xi],
-        last = x.sets[x.sets.length - 1];
-      x.sets.push({ kg: last ? last.kg : "", reps: last ? last.reps : "", done: false });
+      const x = g.active.exercises[xi];
+      ensureTrailing(x);
+      const last = x.sets[x.sets.length - 1];
+      x.sets.push({ kg: last ? last.kg : "", reps: last ? last.reps : "", done: false, user: true });
       saveActive();
       render();
       return true;
@@ -1079,9 +1086,9 @@ export function gymAction(a: string, b: any, _ev?: any): boolean {
         toast("Nothing to copy yet. Fill in this set first.");
         return true;
       }
-      let ti = x.sets.findIndex((o: any, i: number) => i > si && !o.done);
+      let ti = x.sets.findIndex((o: any, i: number) => i > si && !o.done && !isAutoBlank(o));
       if (ti < 0) {
-        x.sets.push({ kg: "", reps: "", done: false, auto: false });
+        x.sets.push({ kg: "", reps: "", done: false, auto: false, user: true });
         ti = x.sets.length - 1;
       }
       const t = x.sets[ti];
@@ -1360,4 +1367,4 @@ export function gymAction(a: string, b: any, _ev?: any): boolean {
 }
 
 /* Re-exports used by training-grid consumers (GYM-PAGES) */
-export { dayColor, tplColor, planFor, PPL, fmtKgShort, GRIT, realPrs, ACH, ACH_CATS, ACH_TIERS, achVal, achLevel, achFmt, achDesc, wList, tList, tSets, wXP, GYM_COLOR, EX_LIB, EX_MULT, EX_GROUP, exMatch, CARDIO_RATE, exKind, setHasVal, fmtSetSt, fmtSet, fmtKg, fmtDur, isBW, bwOn, ld, e1, bestE1, sessionE1, memBest, lastSets, workoutCalc, wVol, isAutoBlank, ensureTrailing, pplType, PPL_OF };
+export { dayColor, tplColor, planFor, PPL, trainColor, recentTrainTemplates, fmtKgShort, GRIT, realPrs, ACH, ACH_CATS, ACH_TIERS, achVal, achLevel, achFmt, achDesc, wList, tList, tSets, wXP, GYM_COLOR, EX_LIB, EX_MULT, EX_GROUP, exMatch, CARDIO_RATE, exKind, setHasVal, fmtSetSt, fmtSet, fmtKg, fmtDur, isBW, bwOn, ld, e1, bestE1, sessionE1, memBest, lastSets, workoutCalc, wVol, isAutoBlank, ensureTrailing, pplType, PPL_OF };

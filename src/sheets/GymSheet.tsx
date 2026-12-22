@@ -397,7 +397,7 @@ export function GymSheet() {
                     keyboardType="decimal-pad"
                     defaultValue={st.kg === "" || st.kg == null ? "" : String(inU(st.kg))}
                     placeholder={KU()}
-                    style={{ flex: 1, minHeight: 36 }}
+                    style={{ flex: 1, minHeight: 36, paddingHorizontal: 0, paddingVertical: 0, margin: 0, textAlign: "center", textAlignVertical: "center", includeFontPadding: false }}
                     onChangeText={(v) => {
                       const val = v.replace(",", ".");
                       S.gymSheet.exercises[i].sets[si].kg = val === "" ? "" : Math.max(0, fromU(parseFloat(val) || 0));
@@ -407,7 +407,7 @@ export function GymSheet() {
                     keyboardType="number-pad"
                     defaultValue={st.reps == null ? "" : String(st.reps)}
                     placeholder="reps"
-                    style={{ flex: 1, minHeight: 36 }}
+                    style={{ flex: 1, minHeight: 36, paddingHorizontal: 0, paddingVertical: 0, margin: 0, textAlign: "center", textAlignVertical: "center", includeFontPadding: false }}
                     onChangeText={(v) => {
                       const val = v.replace(",", ".");
                       S.gymSheet.exercises[i].sets[si].reps = val === "" ? "" : Math.max(0, parseInt(val) || 0);

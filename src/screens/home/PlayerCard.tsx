@@ -9,6 +9,7 @@ import { useT } from "../../theme/theme";
 import { Btn } from "../../ui/Btn";
 import { Icon } from "../../ui/Icon";
 import { Txt } from "../../ui/Txt";
+import { TourSpot } from "../../ui/tourSpot";
 
 export function PlayerCard() {
   useApp();
@@ -36,6 +37,7 @@ export function PlayerCard() {
   const barStyle = useAnimatedStyle(() => ({ width: `${bar.value}%` as any }));
 
   return (
+    <TourSpot sel=".pcard">
     <View
       style={{
         backgroundColor: t.surface,
@@ -107,5 +109,6 @@ export function PlayerCard() {
         ) : null}
       </View>
     </View>
+    </TourSpot>
   );
 }

@@ -2,7 +2,7 @@
 import { G, render } from "../core/state";
 import { pad, keyOf, parse, addDays } from "../core/dates";
 import { KU, UF } from "../core/settings";
-import { saveLocal } from "../core/storage";
+import { saveLocal, newId } from "../core/storage";
 
 /* GYM-PAGES owns strengthScore / pplType (gymStats). Lazy require avoids top-level circular calls
    and lets this module compile before that file exists. */
@@ -1315,4 +1315,4 @@ export function removeTemplate(id: any) {
   render();
   saveLocal();
 }
-export const gid = (p: any) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const gid = (_p: any) => newId();

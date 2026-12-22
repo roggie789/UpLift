@@ -22,6 +22,7 @@ import {
   momentum,
 } from "../../logic/habits";
 import { registerGridScroll } from "./fx";
+import { TourSpot } from "../../ui/tourSpot";
 
 const CELL = 15;
 const GAP = 3;
@@ -129,7 +130,7 @@ function SegBar({ s, color }: { s: any; color: string }) {
   );
 }
 
-export function HabitHead({ h, s, extra, hideSeg }: { h: any; s: any; extra?: React.ReactNode; hideSeg?: boolean }) {
+export function HabitHead({ h, s, extra, hideSeg, tourFirst }: { h: any; s: any; extra?: React.ReactNode; hideSeg?: boolean; tourFirst?: boolean }) {
   const t = useT();
   return (
     <View style={{ gap: 8 }}>
@@ -149,10 +150,18 @@ export function HabitHead({ h, s, extra, hideSeg }: { h: any; s: any; extra?: Re
             {h.example ? <Chip label="Example" style={{ borderStyle: "dashed" }} /> : null}
           </View>
         </View>
-        <Btn a="edit" id={h.id} accessibilityLabel={`Options for ${h.name}`} style={{ width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center", alignSelf: "flex-start", marginLeft: "auto" }}>
-          <Icon name="ellipsis" size={20} color={t.muted} />
-        </Btn>
-        {extra}
+        {tourFirst ? (
+          <TourSpot sel=".list .card .hb-more">
+            <Btn a="edit" id={h.id} accessibilityLabel={`Options for ${h.name}`} style={{ width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center", alignSelf: "flex-start", marginLeft: "auto" }}>
+              <Icon name="ellipsis" size={20} color={t.muted} />
+            </Btn>
+          </TourSpot>
+        ) : (
+          <Btn a="edit" id={h.id} accessibilityLabel={`Options for ${h.name}`} style={{ width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center", alignSelf: "flex-start", marginLeft: "auto" }}>
+            <Icon name="ellipsis" size={20} color={t.muted} />
+          </Btn>
+        )}
+        {tourFirst ? <TourSpot sel=".list .card .check" radius={20}>{extra}</TourSpot> : extra}
       </View>
       {!hideSeg && !s.mastered ? (
         <View style={{ flexDirection: "row", width: "100%", marginTop: 2 }}>
@@ -252,7 +261,7 @@ export function DayCell({
     blank || future || !a ? (
       <View style={[base, style]}>
         {label != null && label !== "" ? (
-          <Txt size={size > 20 ? 12 : 0} w={600} color={on ? "#fff" : future && dw ? mix(t.goldB, 35, t.muted) : t.muted} style={size <= 20 ? { fontSize: 0 } : undefined}>
+          <Txt size={size > 20 ? 12 : 11.5} w={600} color={on ? "#fff" : future && dw ? mix(t.goldB, 35, t.muted) : t.muted}>
             {label}
           </Txt>
         ) : null}
@@ -339,6 +348,7 @@ export function WeekGrid({
         <ScrollView
           ref={scrollRef}
           horizontal
+          scrollEnabled={!S.tour}
           showsHorizontalScrollIndicator={false}
           onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: false })}
         >
@@ -514,7 +524,7 @@ export function ViewBody({ h, s, tk }: { h: any; s: any; tk: string }) {
   );
 }
 
-export function HabitCard({ h, s, tk }: { h: any; s: any; tk: string }) {
+export function HabitCard({ h, s, tk, tourFirst }: { h: any; s: any; tk: string; tourFirst?: boolean }) {
   const t = useT();
   const flash = S.flashAnim === h.id;
   const flashScale = useSharedValue(1);
@@ -537,14 +547,14 @@ export function HabitCard({ h, s, tk }: { h: any; s: any; tk: string }) {
           overflow: "visible",
         }}
       >
-        <HabitHead h={h} s={s} extra={<CheckBtn h={h} s={s} tk={tk} />} hideSeg={s.mastered} />
+        <HabitHead h={h} s={s} extra={<CheckBtn h={h} s={s} tk={tk} />} hideSeg={s.mastered} tourFirst={tourFirst} />
         {S.view === "total" && s.mastered ? <TotalGrid h={h} s={s} tk={tk} /> : <ViewBody h={h} s={s} tk={tk} />}
       </Card>
     </Animated.View>
   );
 }
 
-export function MasteredCard({ h, s, tk }: { h: any; s: any; tk: string }) {
+export function MasteredCard({ h, s, tk, tourFirst }: { h: any; s: any; tk: string; tourFirst?: boolean }) {
   const t = useT();
   const risk = s.P < s.T;
   const m = momentum(s);
@@ -586,10 +596,24 @@ export function MasteredCard({ h, s, tk }: { h: any; s: any; tk: string }) {
             <Txt size={13} color={t.muted}>{m.text}</Txt>
           ) : null}
         </View>
-        <Btn a="edit" id={h.id} accessibilityLabel={`Options for ${h.name}`} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
-          <Icon name="ellipsis" size={20} color={t.muted} />
-        </Btn>
-        <CheckBtn h={h} s={s} tk={tk} size={40} />
+        {tourFirst ? (
+          <TourSpot sel=".list .card .hb-more">
+            <Btn a="edit" id={h.id} accessibilityLabel={`Options for ${h.name}`} style={{ width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" }}>
+              <Icon name="ellipsis" size={20} color={t.muted} />
+            </Btn>
+          </TourSpot>
+        ) : (
+          <Btn a="edit" id={h.id} accessibilityLabel={`Options for ${h.name}`} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
+            <Icon name="ellipsis" size={20} color={t.muted} />
+          </Btn>
+        )}
+        {tourFirst ? (
+          <TourSpot sel=".list .card .check" radius={20}>
+            <CheckBtn h={h} s={s} tk={tk} size={40} />
+          </TourSpot>
+        ) : (
+          <CheckBtn h={h} s={s} tk={tk} size={40} />
+        )}
       </View>
       <TotalGrid h={h} s={s} tk={tk} />
     </Card>

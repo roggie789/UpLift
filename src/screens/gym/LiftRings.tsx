@@ -8,6 +8,7 @@ import { mix } from "../../theme/color";
 import { Txt } from "../../ui/Txt";
 import { Icon } from "../../ui/Icon";
 import { Btn } from "../../ui/Btn";
+import { TourSpot } from "../../ui/tourSpot";
 import {
   gymMonthCmp,
   RING_OPTS,
@@ -105,6 +106,7 @@ export function LiftBars({ C }: { C: any }) {
   const t = useT();
   const val = (r: any, v: number) => ringVal(r.k, v);
   return (
+    <TourSpot sel=".lb-card" style={{ width: "100%" }}>
     <View style={{ width: "100%", backgroundColor: t.surface, borderRadius: 14, borderWidth: 1, borderColor: t.line, padding: 12, gap: 10 }}>
       {C.rows.map((r: any) => {
         const top = Math.max(r.last, r.cur, 1);
@@ -171,6 +173,7 @@ export function LiftBars({ C }: { C: any }) {
         </Btn>
       </View>
     </View>
+    </TourSpot>
   );
 }
 
@@ -181,7 +184,9 @@ export function LiftBlock() {
   if (!C) {
     return (
       <View style={{ alignItems: "center", paddingVertical: 8 }}>
-        <LiftBtn />
+        <TourSpot sel=".lift-wrap" radius={999}>
+          <LiftBtn />
+        </TourSpot>
       </View>
     );
   }
@@ -191,18 +196,24 @@ export function LiftBlock() {
   const box = Math.min(280, width - 32);
   return (
     <View style={{ alignItems: "center", gap: 10, width: "100%" }}>
-      <View style={{ width: box, height: box, alignItems: "center", justifyContent: "center" }}>
-        <SvgXml xml={ringsSvg(C)} width={box} height={box} style={{ position: "absolute" }} />
-        <LiftBtn />
-      </View>
-      {!FIRST ? (
-        <View style={{ flexDirection: "row", gap: 6 }} accessibilityLabel={`${C.stars} of 3 ahead of last month`}>
-          {[1, 2, 3].map((i) => (
-            <Txt key={i} size={18} color={C.stars >= i ? t.goldB : t.cell}>
-              ★
-            </Txt>
-          ))}
+      <TourSpot sel=".lr-box">
+        <View style={{ width: box, height: box, alignItems: "center", justifyContent: "center" }}>
+          <SvgXml xml={ringsSvg(C)} width={box} height={box} style={{ position: "absolute" }} />
+          <TourSpot sel=".lift-wrap" radius={999}>
+            <LiftBtn />
+          </TourSpot>
         </View>
+      </TourSpot>
+      {!FIRST ? (
+        <TourSpot sel=".lr-stars2" radius={8}>
+          <View style={{ flexDirection: "row", gap: 6 }} accessibilityLabel={`${C.stars} of 3 ahead of last month`}>
+            {[1, 2, 3].map((i) => (
+              <Txt key={i} size={18} color={C.stars >= i ? t.goldB : t.cell}>
+                ★
+              </Txt>
+            ))}
+          </View>
+        </TourSpot>
       ) : null}
       <Txt size={12} color={t.muted} center>
         {FIRST ? "Sets the standard · " : ""}

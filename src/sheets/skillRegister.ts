@@ -18,6 +18,7 @@ import {
   treesList,
   kids,
   localStorage,
+  logoutAccount,
   toast,
   buzz,
   chime,
@@ -69,7 +70,7 @@ import {
   HOME_CUSTOM,
 } from "../logic/home";
 import { persistBW, persistTemplate, gid } from "../logic/gym";
-import { myClan, FRIENDS, tourStart, obStart, frCode, jrOpenToday, jrClean, jrBook } from "../logic/meta";
+import { myClan, tourStart, obStart, frCode, jrOpenToday, jrClean, jrBook } from "../logic/meta";
 import { gymRings, gymPeriod, RING_DEF } from "../logic/gymStats";
 import { scrollGrids } from "../screens/habits/fx";
 import { COLORS } from "../ui/iconData";
@@ -753,6 +754,17 @@ export function skillAction(a: string, b: any, ev?: any): boolean {
       S.skillSheet = { type: "settings" };
       renderModal();
       return true;
+    case "h-logout": {
+      S.skillSheet = null;
+      renderModal();
+      logoutAccount()
+        .then(() => {
+          obStart();
+          toast("Logged out");
+        })
+        .catch((e) => toast(e?.message || "Couldn't log out"));
+      return true;
+    }
     case "h-set-edit":
       S.skillSheet = null;
       renderModal();
@@ -864,11 +876,11 @@ export function skillAction(a: string, b: any, ev?: any): boolean {
       renderModal();
       S.profile = {
         ...S.profile,
-        clan: { name: "Iron Pact", demo: true, leader: false, code: "IRON-482", members: FRIENDS.map((f: any) => f.id), invited: [] },
+        clan: { name: "Iron Pact", demo: true, leader: false, code: v2.toUpperCase(), members: [], invited: [] },
       };
       persistProfile();
       render();
-      toast("You joined Iron Pact (demo)");
+      toast("You joined Iron Pact");
       return true;
     }
     case "cl-inv": {
@@ -972,21 +984,9 @@ export function skillAction(a: string, b: any, ev?: any): boolean {
       return true;
     }
     case "fr-yes":
-      S.profile = { ...S.profile, samOk: true };
-      persistProfile();
-      render();
-      toast("Sam added");
-      return true;
     case "fr-no":
-      S.profile = { ...S.profile, samNo: true };
-      persistProfile();
-      render();
       return true;
     case "fr-open":
-      if (v === "sam") {
-        toast("Sam's profile (demo) — not built yet");
-        return true;
-      }
       S.gFriend = v;
       S.frBack = true;
       S.section = "gym";

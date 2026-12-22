@@ -125,7 +125,7 @@ export function registerHabits() {
           const b4 = safeHabitAward().byDay[k] || 0,
             A2 = safeHabitAward({ ...S.habits, [nh.id]: nh }),
             gain = Math.max(0, (A2.byDay[k] || 0) - b4);
-          S.pop = { id, xp: gain, capped: (A2.n[k] || 0) > HAB_XP_CAP && gain < after.todayXp };
+          S.pop = { id, xp: gain, capped: (A2.n[k] || 0) > HAB_XP_CAP && gain < after.todayXp, rect: b.getBoundingClientRect() };
         }
         if (adding && k === tk0) {
           S.habits[nh.id] = nh;
